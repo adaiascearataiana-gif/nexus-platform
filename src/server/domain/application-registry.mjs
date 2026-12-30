@@ -1,3 +1,6 @@
+
+import { canPerformOrganizationAction } from "../security/authorization.mjs";
+
 const APPLICATION_NAME_MAX = 100;
 const APPLICATION_DESCRIPTION_MAX = 500;
 const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -76,4 +79,35 @@ export function environmentBelongsToApplication(environment, applicationId) {
 export function canTransitionApplication(from, to) {
   if (!Object.hasOwn(applicationTransitions, from)) return false;
   return applicationTransitions[from].has(to);
+}
+
+/**
+ * Compose tenant ownership, parent-child environment scope, and role policy.
+ * The caller must supply application/environment records loaded from trusted
+ * server-side storage, never request-body objects.
+ */
+export function canPerformApplicationAction({
+  actorId,
+  organizationId,
+  membership,
+  permission,
+  application,
+  environment,
+}) {
+  if (!applicationBelongsToOrganization(application, organizationId)) return false;
+
+  if (environment && !environmentBelongsToApplication(environment, application.id)) {
+    return false;
+  }
+
+  if (permission === "applications:operate" && !environment) return false;
+
+  return canPerformOrganizationAction({
+    actorId,
+    organizationId,
+    membership,
+    permission,
+    applicationId: application.id,
+    environmentId: environment?.id,
+  });
 }
