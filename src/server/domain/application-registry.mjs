@@ -1,6 +1,6 @@
 const APPLICATION_NAME_MAX = 100;
 const APPLICATION_DESCRIPTION_MAX = 500;
-const SLUG_PATTERN = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
+const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 const applicationTransitions = {
   draft: new Set(["active", "archived"]),
@@ -31,8 +31,12 @@ export function validateApplicationRegistration(input) {
     errors.push(`name must be at most ${APPLICATION_NAME_MAX} characters`);
   }
 
-  if (typeof input.slug !== "string" || !SLUG_PATTERN.test(input.slug)) {
-    errors.push("slug must be lowercase alphanumeric words separated by single hyphens");
+  if (
+    typeof input.slug !== "string" ||
+    input.slug.length > 63 ||
+    !SLUG_PATTERN.test(input.slug)
+  ) {
+    errors.push("slug must be at most 63 characters, using lowercase alphanumeric words separated by single hyphens");
   }
 
   if (
