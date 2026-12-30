@@ -34,3 +34,13 @@ A draft or active/suspended application may be archived according to the policy 
 - No application data from pilot repositories is imported.
 - No provisioning, deployment, secrets, or external integration is performed.
 - No endpoint is exposed until authentication, authorization, persistence, audit, and cross-tenant integration tests exist.
+
+## Authorization composition
+
+The server-side application policy composes three checks before allowing an action:
+
+1. The application record belongs to the requested organization.
+2. If an environment is supplied, it belongs to that application; application operations require an environment.
+3. The organization role policy grants the requested permission, including explicit application and environment assignments for operators.
+
+Application and environment records must be loaded from trusted storage before this helper is called. This composition is still a policy primitive: it does not authenticate sessions, query a database, enforce RLS, or write audit events.
