@@ -31,6 +31,16 @@ test("rejects missing tenant, invalid slug, and blank name", () => {
   assert.equal(result.errors.length, 3);
 });
 
+test("rejects malformed, repeated-hyphen, uppercase, and oversized slugs", () => {
+  for (const slug of ["-portal", "portal-", "portal--admin", "Portal", "a".repeat(64)]) {
+    assert.equal(
+      validateApplicationRegistration({ ...validRegistration, slug }).valid,
+      false,
+      `expected slug to be rejected: ${slug}`,
+    );
+  }
+});
+
 test("rejects oversized fields and non-text descriptions", () => {
   assert.equal(
     validateApplicationRegistration({
