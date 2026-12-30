@@ -6,8 +6,17 @@
  * trusted server-side session/database lookup, never from browser input.
  */
 
+function hasNonBlankIdentifier(value) {
+  return typeof value === "string" && value.trim().length > 0;
+}
+
 export function canAccessOrganization({ actorId, organizationId, membership }) {
-  if (!actorId || !organizationId || !membership) return false;
+  if (!hasNonBlankIdentifier(actorId) || !hasNonBlankIdentifier(organizationId)) {
+    return false;
+  }
+  if (!membership || typeof membership !== "object") return false;
+  if (!hasNonBlankIdentifier(membership.userId)) return false;
+  if (!hasNonBlankIdentifier(membership.organizationId)) return false;
   if (membership.userId !== actorId) return false;
   if (membership.organizationId !== organizationId) return false;
   if (membership.status !== "active") return false;
