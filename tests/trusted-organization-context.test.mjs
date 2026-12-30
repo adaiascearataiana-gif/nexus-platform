@@ -91,3 +91,38 @@ test("fails closed when organization scope or trusted dependencies are missing",
   assert.equal(await resolveTrustedOrganizationContext({ ...valid, verifySession: null }), null);
   assert.equal(await resolveTrustedOrganizationContext({ ...valid, membershipRepository: null }), null);
 });
+
+test("propagates session infrastructure failures without querying membership", async () => {
+  let queried = false;
+  await assert.rejects(
+    resolveTrustedOrganizationContext({
+      request: {},
+      organizationId: "org-a",
+      verifySession: async () => { throw new Error("identity provider unavailable"); },
+      membershipRepository: {
+        findByUserAndOrganization: async () => {
+          queried = true;
+          return activeMembership;
+        },
+      },
+    }),
+    /identity provider unavailable/,
+  );
+  assert.equal(queried, false);
+});
+
+test("propagates membership repository failures instead of treating outages as authorization", async () => {
+  await assert.rejects(
+    resolveTrustedOrganizationContext({
+      request: {},
+      organizationId: "org-a",
+      verifySession: async () => ({ userId: "user-a" }),
+      membershipRepository: {
+        findByUserAndOrganization: async () => {
+          throw new Error("membership store unavailable");
+        },
+      },
+    }),
+    /membership store unavailable/,
+  );
+});
