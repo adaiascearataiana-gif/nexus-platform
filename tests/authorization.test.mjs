@@ -98,6 +98,21 @@ test("limits app operators to assigned applications and environments", () => {
     }),
     false,
   );
+
+  assert.equal(
+    canPerformOrganizationAction({
+      ...request,
+      environmentId: undefined,
+    }),
+    false,
+  );
+  assert.equal(
+    canPerformOrganizationAction({
+      ...request,
+      membership: { ...operator.membership, environmentIds: undefined },
+    }),
+    false,
+  );
 });
 
 test("does not grant platform-wide permissions to organization roles", () => {
