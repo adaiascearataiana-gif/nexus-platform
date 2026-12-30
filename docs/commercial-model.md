@@ -14,6 +14,7 @@ NEXUS is the control plane. A customer organization may contract one or more ind
 - **License**: explicit grant to use one product for one organization, bound to a subscription and an immutable plan version.
 - **Entitlement**: explicit product capability. Missing or false capabilities deny access.
 - **Quota**: configured usage ceiling. Usage counters must be supplied by trusted metering, not accepted from browser payloads.
+- **Contract**: accepted commercial terms snapshot, tied to organization, product, subscription, and immutable plan version.
 - **Usage event**: append-only, idempotent event used to calculate quota consumption and billing.
 
 ## Lifecycle policy
@@ -27,6 +28,10 @@ License states: `draft`, `active`, `suspended`, `revoked`, `expired`. Product ac
 The catalog validates product ID, unique code (uniqueness belongs to persistence), version, status, billing interval, amount in integer minor currency units, ISO currency code, entitlements, quotas, and optional trial days. Prices and feature limits are configuration data; no commercial price is hard-coded in policy.
 
 The previously discussed Bronze/Prata/Ouro/Platinum tiers, 14-day trial, annual discount, and religious vertical price suggestions are draft commercial parameters only. They must be approved and entered as product-specific plan records before publication.
+
+## Contract and metering policy
+
+Contract state transitions are explicit; an active contract requires an acceptance timestamp and a valid plan-version reference. Amendments create a controlled transition rather than silently rewriting the commercial terms. Usage events require an idempotency key, organization/product scope, metric, positive quantity, source, and occurrence time. The aggregation helper filters strictly by tenant, product, metric, and half-open time window. Authentication of the source, deduplication persistence, and audit recording remain service-layer responsibilities.
 
 ## Authorization boundary
 
