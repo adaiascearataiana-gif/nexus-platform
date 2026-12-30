@@ -50,7 +50,10 @@ export function canPerformOrganizationAction({
   applicationId,
   environmentId,
 }) {
-  if (!actorId || !organizationId || !membership || !permission) return false;
+  const hasText = (value) => typeof value === "string" && value.trim().length > 0;
+  if (!hasText(actorId) || !hasText(organizationId) || !membership || !hasText(permission)) {
+    return false;
+  }
   if (membership.userId !== actorId) return false;
   if (membership.organizationId !== organizationId) return false;
   if (membership.status !== "active") return false;
