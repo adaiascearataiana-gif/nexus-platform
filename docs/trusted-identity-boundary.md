@@ -17,3 +17,14 @@ No authentication provider, SQL schema, database vendor, cookie format, or deplo
 ## Limits
 
 This contract does not itself authenticate a user, persist memberships, implement RLS, or protect routes unless every server handler uses it before data access. It is an injectable seam with unit tests, not a production-ready identity provider.
+
+
+## Composição com a política de tenant — 30/12/2026
+
+A implementação agora chama `canAccessOrganization` de `src/server/security/tenant-scope.mjs` depois de obter a sessão verificada e consultar a membership persistida. Assim, a checagem de identidade do ator, organização e estado ativo usa a política central já testada; a fronteira também exige um papel não vazio antes de congelar o contexto.
+
+Commit: `b45766a07b3f7b330fe50b1abf08f37f99213172`.
+
+**Validação:** o CI anteriormente aprovado refere-se ao commit anterior `1202532160fa59760eb23223c3182046174d5b1a`. Até a consulta desta revisão, não apareceu execução de workflow nem status check para o novo commit; portanto, a alteração aguarda CI específico. O teste continua não executado localmente nesta sessão.
+
+A camada continua sem provedor real de sessão ou repositório persistente, e não deve ser apresentada como autenticação pronta para produção.
