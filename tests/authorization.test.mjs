@@ -138,3 +138,70 @@ test("does not grant platform-wide permissions to organization roles", () => {
     false,
   );
 });
+
+
+test("keeps owner and admin capabilities separated", () => {
+  const owner = {
+    ...base,
+    membership: { ...base.membership, role: "org-owner" },
+  };
+  assert.equal(
+    canPerformOrganizationAction({ ...owner, permission: "members:assign-owner" }),
+    true,
+  );
+  assert.equal(
+    canPerformOrganizationAction({ ...base, permission: "members:assign-owner" }),
+    false,
+  );
+});
+
+test("keeps auditors read-only and billing managers within billing scope", () => {
+  const auditor = {
+    ...base,
+    membership: { ...base.membership, role: "auditor" },
+  };
+  assert.equal(
+    canPerformOrganizationAction({ ...auditor, permission: "audit:read" }),
+    true,
+  );
+  assert.equal(
+    canPerformOrganizationAction({ ...auditor, permission: "applications:manage" }),
+    false,
+  );
+  assert.equal(
+    canPerformOrganizationAction({ ...auditor, permission: "billing:manage" }),
+    false,
+  );
+
+  const billingManager = {
+    ...base,
+    membership: { ...base.membership, role: "billing-manager" },
+  };
+  assert.equal(
+    canPerformOrganizationAction({ ...billingManager, permission: "billing:manage" }),
+    true,
+  );
+  assert.equal(
+    canPerformOrganizationAction({ ...billingManager, permission: "members:invite" }),
+    false,
+  );
+  assert.equal(
+    canPerformOrganizationAction({ ...billingManager, permission: "applications:manage" }),
+    false,
+  );
+});
+
+test("rejects empty or whitespace-only identity and scope values", () => {
+  assert.equal(
+    canPerformOrganizationAction({ ...base, actorId: "", permission: "applications:manage" }),
+    false,
+  );
+  assert.equal(
+    canPerformOrganizationAction({ ...base, organizationId: " ", permission: "applications:manage" }),
+    false,
+  );
+  assert.equal(
+    canPerformOrganizationAction({ ...base, permission: " ", }),
+    false,
+  );
+});
