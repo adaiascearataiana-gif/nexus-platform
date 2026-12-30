@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   applicationBelongsToOrganization,
+  canPerformApplicationAction,
   canTransitionApplication,
   environmentBelongsToApplication,
   validateApplicationRegistration,
@@ -93,4 +94,61 @@ test("application lifecycle blocks invalid jumps and archived reactivation", () 
   assert.equal(canTransitionApplication("draft", "suspended"), false);
   assert.equal(canTransitionApplication("archived", "active"), false);
   assert.equal(canTransitionApplication("unknown", "active"), false);
+});
+
+test("composes tenant ownership, environment parentage, and role policy", () => {
+  const application = { id: "app-a", organizationId: "org-a" };
+  const environment = { id: "env-staging", applicationId: "app-a" };
+  const admin = {
+    userId: "user-a",
+    organizationId: "org-a",
+    status: "active",
+    role: "org-admin",
+  };
+  const operator = {
+    ...admin,
+    role: "app-operator",
+    applicationIds: ["app-a"],
+    environmentIds: ["env-staging"],
+  };
+  const common = {
+    actorId: "user-a",
+    organizationId: "org-a",
+    application,
+  };
+
+  assert.equal(canPerformApplicationAction({
+    ...common,
+    membership: admin,
+    permission: "applications:manage",
+  }), true);
+  assert.equal(canPerformApplicationAction({
+    ...common,
+    membership: admin,
+    permission: "applications:manage",
+    application: { ...application, organizationId: "org-b" },
+  }), false);
+  assert.equal(canPerformApplicationAction({
+    ...common,
+    membership: operator,
+    permission: "applications:operate",
+    environment,
+  }), true);
+  assert.equal(canPerformApplicationAction({
+    ...common,
+    membership: operator,
+    permission: "applications:operate",
+  }), false);
+  assert.equal(canPerformApplicationAction({
+    ...common,
+    membership: operator,
+    permission: "applications:operate",
+    environment: { ...environment, applicationId: "app-b" },
+  }), false);
+  assert.equal(canPerformApplicationAction({
+    ...common,
+    membership: operator,
+    permission: "applications:operate",
+    environment: { id: "env-prod", applicationId: "app-a" },
+  }), false);
 });
