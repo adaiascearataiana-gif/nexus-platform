@@ -32,6 +32,16 @@ export function validatePlanDefinition(plan) {
   if (!plan.limits || typeof plan.limits !== "object" || Array.isArray(plan.limits)) {
     errors.push("limits must be an object");
   }
+  if (plan.entitlements && typeof plan.entitlements === "object" && !Array.isArray(plan.entitlements)) {
+    for (const [key, enabled] of Object.entries(plan.entitlements)) {
+      if (!hasText(key) || typeof enabled !== "boolean") errors.push("entitlements must map capability names to booleans");
+    }
+  }
+  if (plan.limits && typeof plan.limits === "object" && !Array.isArray(plan.limits)) {
+    for (const [key, limit] of Object.entries(plan.limits)) {
+      if (!hasText(key) || !Number.isInteger(limit) || limit < 0) errors.push("limits must map quota names to non-negative integers");
+    }
+  }
   if (plan.trialDays !== undefined && (!Number.isInteger(plan.trialDays) || plan.trialDays < 0 || plan.trialDays > 365)) {
     errors.push("trialDays must be an integer between 0 and 365");
   }
