@@ -93,6 +93,46 @@ test("denies memberships with blank identity fields", () => {
   );
 });
 
+test("denies non-string actor, organization and membership identifiers", () => {
+  assert.equal(
+    canAccessOrganization({
+      actorId: 7,
+      organizationId: "org-a",
+      membership: activeMembership,
+    }),
+    false,
+  );
+  assert.equal(
+    canAccessOrganization({
+      actorId: "user-a",
+      organizationId: { id: "org-a" },
+      membership: activeMembership,
+    }),
+    false,
+  );
+  assert.equal(
+    canAccessOrganization({
+      actorId: "user-a",
+      organizationId: "org-a",
+      membership: { ...activeMembership, userId: 7 },
+    }),
+    false,
+  );
+});
+
+test("denies null, arrays and incomplete membership records", () => {
+  for (const membership of [null, [], {}, { userId: "user-a" }]) {
+    assert.equal(
+      canAccessOrganization({
+        actorId: "user-a",
+        organizationId: "org-a",
+        membership,
+      }),
+      false,
+    );
+  }
+});
+
 test("denies missing or incomplete context", () => {
   assert.equal(canAccessOrganization({}), false);
   assert.throws(
