@@ -1,3 +1,5 @@
+import { canAccessOrganization } from "../security/tenant-scope.mjs";
+
 /**
  * Trusted server-side identity boundary for organization-scoped requests.
  *
@@ -34,9 +36,10 @@ export async function resolveTrustedOrganizationContext({
   if (!membership || typeof membership !== "object" || Array.isArray(membership)) {
     return null;
   }
-  if (membership.userId !== principal.userId) return null;
-  if (membership.organizationId !== organizationId) return null;
-  if (membership.status !== "active" || !hasText(membership.role)) return null;
+  if (!canAccessOrganization({ actorId: principal.userId, organizationId, membership })) {
+    return null;
+  }
+  if (!hasText(membership.role)) return null;
 
   return Object.freeze({
     actorId: principal.userId,
