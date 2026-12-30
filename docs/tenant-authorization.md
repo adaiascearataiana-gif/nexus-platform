@@ -21,3 +21,7 @@ This helper is not a complete authentication or authorization implementation and
 6. Test actual database policies and API handlers for cross-tenant reads and writes.
 
 Never pass a browser-supplied membership object directly to this helper and trust it. The membership must be fetched and validated by trusted server-side code.
+
+## Application operator boundary
+
+The application-operator policy requires both an explicitly assigned application ID and an explicitly assigned environment ID for every `applications:operate` decision. Omitting the environment is denied; callers must not treat an application-level assignment as implicit access to every environment (especially production). Future platform and organization roles may use different permission paths, but must still authorize the requested resource and environment at the server boundary.
