@@ -197,7 +197,12 @@ test("rejects empty or whitespace-only identity and scope values", () => {
     false,
   );
   assert.equal(
-    canPerformOrganizationAction({ ...base, organizationId: " ", permission: "applications:manage" }),
+    canPerformOrganizationAction({
+      actorId: " ",
+      organizationId: " ",
+      membership: { ...base.membership, userId: " ", organizationId: " " },
+      permission: "applications:manage",
+    }),
     false,
   );
   assert.equal(
