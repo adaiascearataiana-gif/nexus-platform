@@ -55,6 +55,44 @@ test("denies suspended memberships", () => {
   );
 });
 
+test("denies blank or whitespace-only actor and organization identifiers", () => {
+  assert.equal(
+    canAccessOrganization({
+      actorId: "   ",
+      organizationId: "org-a",
+      membership: activeMembership,
+    }),
+    false,
+  );
+  assert.equal(
+    canAccessOrganization({
+      actorId: "user-a",
+      organizationId: " \t ",
+      membership: activeMembership,
+    }),
+    false,
+  );
+});
+
+test("denies memberships with blank identity fields", () => {
+  assert.equal(
+    canAccessOrganization({
+      actorId: "user-a",
+      organizationId: "org-a",
+      membership: { ...activeMembership, userId: " " },
+    }),
+    false,
+  );
+  assert.equal(
+    canAccessOrganization({
+      actorId: "user-a",
+      organizationId: "org-a",
+      membership: { ...activeMembership, organizationId: "\t" },
+    }),
+    false,
+  );
+});
+
 test("denies missing or incomplete context", () => {
   assert.equal(canAccessOrganization({}), false);
   assert.throws(
