@@ -33,3 +33,18 @@ test("plan versions are immutable references and retirement needs no active subs
   assert.equal(canRetirePlan(plan, 0), true);
   assert.equal(canRetirePlan(plan, 1), false);
 });
+
+test("rejects non-boolean capabilities and negative or fractional quotas", () => {
+  assert.equal(validatePlanDefinition({
+    ...plan,
+    entitlements: { reports: "yes" },
+  }).valid, false);
+  assert.equal(validatePlanDefinition({
+    ...plan,
+    limits: { users: -1 },
+  }).valid, false);
+  assert.equal(validatePlanDefinition({
+    ...plan,
+    limits: { users: 1.5 },
+  }).valid, false);
+});
