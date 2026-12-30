@@ -126,3 +126,29 @@ test("propagates membership repository failures instead of treating outages as a
     /membership store unavailable/,
   );
 });
+
+
+test("rechecks membership on every request so a revoked member loses access", async () => {
+  let membership = activeMembership;
+  let lookupCount = 0;
+  const dependencies = {
+    request: {},
+    organizationId: "org-a",
+    verifySession: async () => ({ userId: "user-a" }),
+    membershipRepository: {
+      findByUserAndOrganization: async () => {
+        lookupCount += 1;
+        return membership;
+      },
+    },
+  };
+
+  const first = await resolveTrustedOrganizationContext(dependencies);
+  assert.equal(first?.actorId, "user-a");
+
+  membership = { ...activeMembership, status: "revoked" };
+  const second = await resolveTrustedOrganizationContext(dependencies);
+
+  assert.equal(second, null);
+  assert.equal(lookupCount, 2);
+});
