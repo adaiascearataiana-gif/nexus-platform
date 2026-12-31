@@ -41,9 +41,16 @@ export async function resolveTrustedOrganizationContext({
   }
   if (!hasText(membership.role)) return null;
 
+  const membershipSnapshot = { ...membership };
+  for (const key of ["applicationIds", "environmentIds"]) {
+    if (Array.isArray(membershipSnapshot[key])) {
+      membershipSnapshot[key] = Object.freeze([...membershipSnapshot[key]]);
+    }
+  }
+
   return Object.freeze({
     actorId: principal.userId,
     organizationId,
-    membership: Object.freeze({ ...membership }),
+    membership: Object.freeze(membershipSnapshot),
   });
 }
