@@ -139,7 +139,6 @@ test("does not grant platform-wide permissions to organization roles", () => {
   );
 });
 
-
 test("keeps owner and admin capabilities separated", () => {
   const owner = {
     ...base,
@@ -206,7 +205,92 @@ test("rejects empty or whitespace-only identity and scope values", () => {
     false,
   );
   assert.equal(
-    canPerformOrganizationAction({ ...base, permission: " ", }),
+    canPerformOrganizationAction({ ...base, permission: " " }),
+    false,
+  );
+});
+
+test("rejects blank application and environment scopes for operators", () => {
+  const operator = {
+    ...base,
+    membership: {
+      ...base.membership,
+      role: "app-operator",
+      applicationIds: ["app-a", " "],
+      environmentIds: ["env-staging", " "],
+    },
+  };
+  assert.equal(
+    canPerformOrganizationAction({
+      ...operator,
+      permission: "applications:operate",
+      applicationId: " ",
+      environmentId: "env-staging",
+    }),
+    false,
+  );
+  assert.equal(
+    canPerformOrganizationAction({
+      ...operator,
+      permission: "applications:operate",
+      applicationId: "app-a",
+      environmentId: " ",
+    }),
+    false,
+  );
+});
+
+test("rejects non-string actor, organization and permission identifiers", () => {
+  assert.equal(
+    canPerformOrganizationAction({
+      ...base,
+      actorId: 42,
+      permission: "applications:manage",
+    }),
+    false,
+  );
+  assert.equal(
+    canPerformOrganizationAction({
+      ...base,
+      organizationId: null,
+      permission: "applications:manage",
+    }),
+    false,
+  );
+  assert.equal(
+    canPerformOrganizationAction({
+      ...base,
+      permission: { name: "applications:manage" },
+    }),
+    false,
+  );
+});
+
+
+test("fails closed when operator assignment lists contain malformed identifiers", () => {
+  const request = {
+    ...base,
+    membership: {
+      ...base.membership,
+      role: "app-operator",
+      applicationIds: ["app-a", 42],
+      environmentIds: ["env-staging"],
+    },
+    permission: "applications:operate",
+    applicationId: "app-a",
+    environmentId: "env-staging",
+  };
+  assert.equal(canPerformOrganizationAction(request), false);
+
+  assert.equal(
+    canPerformOrganizationAction({
+      ...request,
+      membership: {
+        ...request.membership,
+        applicationIds: ["app-a"],
+        environmentIds: ["env-staging", null],
+      },
+    }),
     false,
   );
 });

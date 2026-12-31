@@ -4,37 +4,41 @@ const capabilities = [
     title: "Organizações",
     description: "Tenants, membros, convites e ciclo de vida de cada cliente.",
     status: "Fundação planejada",
+    id: "organizations",
   },
   {
     code: "02",
     title: "Aplicações",
     description: "Catálogo, ambientes, versões e conexões sem fundir projetos.",
     status: "Fundação planejada",
+    id: "applications",
   },
   {
     code: "03",
     title: "Acesso e segurança",
     description: "Identidade, permissões, políticas e trilha de auditoria.",
     status: "Em arquitetura",
+    id: "security",
   },
   {
     code: "04",
     title: "Operações",
     description: "Saúde, eventos, integrações e visão operacional consolidada.",
     status: "Roadmap",
+    id: "operations",
   },
 ];
 
 export default function Home() {
   return (
-    <main className="shell">
+    <main className="shell" id="overview">
       <aside className="rail" aria-label="Navegação principal">
-        <div className="brand-mark">N</div>
+        <a className="brand-mark" href="#overview" aria-label="NEXUS — visão geral">N</a>
         <div className="rail-divider" />
-        <div className="rail-item active" aria-label="Visão geral">◫</div>
-        <div className="rail-item" aria-label="Organizações">◎</div>
-        <div className="rail-item" aria-label="Aplicações">▦</div>
-        <div className="rail-item" aria-label="Configurações">⌘</div>
+        <a className="rail-item active" href="#overview" aria-label="Visão geral" aria-current="page">◫</a>
+        <a className="rail-item" href="#organizations" aria-label="Organizações">◎</a>
+        <a className="rail-item" href="#applications" aria-label="Aplicações">▦</a>
+        <a className="rail-item" href="#security" aria-label="Acesso e segurança">⌘</a>
         <div className="rail-bottom">v0.1</div>
       </aside>
 
@@ -75,8 +79,8 @@ export default function Home() {
 
           <div className="capability-grid">
             {capabilities.map((item) => (
-              <article className="capability-card" key={item.code}>
-                <div className="card-top"><span>{item.code}</span><span className="card-arrow">↗</span></div>
+              <article className="capability-card" id={item.id} key={item.code}>
+                <div className="card-top"><span>{item.code}</span><span className="card-arrow" aria-hidden="true">↗</span></div>
                 <h3>{item.title}</h3>
                 <p>{item.description}</p>
                 <div className="card-status"><i />{item.status}</div>
@@ -84,10 +88,10 @@ export default function Home() {
             ))}
           </div>
 
-          <section className="foundation-note">
-            <div className="note-icon">✳</div>
+          <section className="foundation-note" id="operations" aria-labelledby="foundation-title">
+            <div className="note-icon" aria-hidden="true">✳</div>
             <div>
-              <h3>Construído para manter cada cliente no seu próprio espaço.</h3>
+              <h3 id="foundation-title">Construído para manter cada cliente no seu próprio espaço.</h3>
               <p>
                 O NEXUS controlará metadados, identidade e integrações. Os dados
                 operacionais dos produtos continuarão nos ambientes de origem.

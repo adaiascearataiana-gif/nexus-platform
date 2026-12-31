@@ -1,4 +1,3 @@
-
 import { canPerformOrganizationAction } from "../security/authorization.mjs";
 
 const APPLICATION_NAME_MAX = 100;
@@ -12,6 +11,10 @@ const applicationTransitions = {
   archived: new Set(),
 };
 
+function hasIdentifier(value) {
+  return typeof value === "string" && value.trim().length > 0;
+}
+
 /**
  * Validate the server-side application registration payload.
  * This function performs shape validation only; uniqueness, authorization,
@@ -24,7 +27,7 @@ export function validateApplicationRegistration(input) {
     return { valid: false, errors: ["registration must be an object"] };
   }
 
-  if (typeof input.organizationId !== "string" || !input.organizationId.trim()) {
+  if (!hasIdentifier(input.organizationId)) {
     errors.push("organizationId is required");
   }
 
@@ -60,8 +63,9 @@ export function validateApplicationRegistration(input) {
 export function applicationBelongsToOrganization(application, organizationId) {
   return Boolean(
     application &&
-    typeof organizationId === "string" &&
-    organizationId.length > 0 &&
+    hasIdentifier(application.id) &&
+    hasIdentifier(application.organizationId) &&
+    hasIdentifier(organizationId) &&
     application.organizationId === organizationId,
   );
 }
@@ -70,8 +74,9 @@ export function applicationBelongsToOrganization(application, organizationId) {
 export function environmentBelongsToApplication(environment, applicationId) {
   return Boolean(
     environment &&
-    typeof applicationId === "string" &&
-    applicationId.length > 0 &&
+    hasIdentifier(environment.id) &&
+    hasIdentifier(environment.applicationId) &&
+    hasIdentifier(applicationId) &&
     environment.applicationId === applicationId,
   );
 }

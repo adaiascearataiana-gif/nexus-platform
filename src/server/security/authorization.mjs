@@ -62,11 +62,14 @@ export function canPerformOrganizationAction({
   if (!rolePermissions?.has(permission)) return false;
 
   if (membership.role === "app-operator") {
+    const hasValidAssignments = (value) =>
+      Array.isArray(value) && value.length > 0 && value.every(hasText);
+
     if (permission !== "applications:operate") return false;
-    if (!applicationId || !Array.isArray(membership.applicationIds)) return false;
+    if (!hasText(applicationId) || !hasValidAssignments(membership.applicationIds)) return false;
     if (!membership.applicationIds.includes(applicationId)) return false;
     // App operations must always be bound to an explicitly assigned environment.
-    if (!environmentId || !Array.isArray(membership.environmentIds)) return false;
+    if (!hasText(environmentId) || !hasValidAssignments(membership.environmentIds)) return false;
     if (!membership.environmentIds.includes(environmentId)) return false;
   }
 

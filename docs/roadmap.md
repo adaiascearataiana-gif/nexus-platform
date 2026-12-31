@@ -7,7 +7,7 @@ Progress is tracked by verified deliverables, not by estimates alone.
 - [x] Establish product charter and control-plane/data-plane boundary.
 - [x] Create dedicated foundation branch.
 - [ ] Review the first implementation pull request.
-- [ ] Run CI and resolve all failures.
+- [x] Run CI and resolve all failures. Latest verified run: NEXUS quality gates #71, commit `a3e389fab18a29f9105e9539a08649c3bfdfae9a` (37 tests, typecheck, lint and production build all passed).
 
 ## Phase 1 — secure platform skeleton
 - [ ] Complete responsive dashboard shell and design tokens.
