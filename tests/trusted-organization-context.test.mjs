@@ -126,3 +126,34 @@ test("propagates membership repository failures instead of treating outages as a
     /membership store unavailable/,
   );
 });
+
+
+test("freezes copied operator assignment arrays in the trusted membership snapshot", async () => {
+  const repositoryMembership = {
+    ...activeMembership,
+    role: "app-operator",
+    applicationIds: ["app-a"],
+    environmentIds: ["env-staging"],
+  };
+  const result = await resolveTrustedOrganizationContext({
+    request: {},
+    organizationId: "org-a",
+    verifySession: async () => ({ userId: "user-a" }),
+    membershipRepository: {
+      findByUserAndOrganization: async () => repositoryMembership,
+    },
+  });
+
+  assert.ok(result);
+  assert.notEqual(result.membership.applicationIds, repositoryMembership.applicationIds);
+  assert.notEqual(result.membership.environmentIds, repositoryMembership.environmentIds);
+  assert.equal(Object.isFrozen(result.membership.applicationIds), true);
+  assert.equal(Object.isFrozen(result.membership.environmentIds), true);
+
+  repositoryMembership.applicationIds.push("app-b");
+  repositoryMembership.environmentIds[0] = "env-production";
+  assert.deepEqual(result.membership.applicationIds, ["app-a"]);
+  assert.deepEqual(result.membership.environmentIds, ["env-staging"]);
+  assert.throws(() => result.membership.applicationIds.push("app-c"), TypeError);
+  assert.throws(() => result.membership.environmentIds.push("env-production"), TypeError);
+});
