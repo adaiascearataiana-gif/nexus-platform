@@ -265,3 +265,32 @@ test("rejects non-string actor, organization and permission identifiers", () => 
     false,
   );
 });
+
+
+test("fails closed when operator assignment lists contain malformed identifiers", () => {
+  const request = {
+    ...base,
+    membership: {
+      ...base.membership,
+      role: "app-operator",
+      applicationIds: ["app-a", 42],
+      environmentIds: ["env-staging"],
+    },
+    permission: "applications:operate",
+    applicationId: "app-a",
+    environmentId: "env-staging",
+  };
+  assert.equal(canPerformOrganizationAction(request), false);
+
+  assert.equal(
+    canPerformOrganizationAction({
+      ...request,
+      membership: {
+        ...request.membership,
+        applicationIds: ["app-a"],
+        environmentIds: ["env-staging", null],
+      },
+    }),
+    false,
+  );
+});
