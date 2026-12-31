@@ -63,10 +63,10 @@ export function canPerformOrganizationAction({
 
   if (membership.role === "app-operator") {
     if (permission !== "applications:operate") return false;
-    if (!applicationId || !Array.isArray(membership.applicationIds)) return false;
+    if (!hasText(applicationId) || !Array.isArray(membership.applicationIds)) return false;
     if (!membership.applicationIds.includes(applicationId)) return false;
     // App operations must always be bound to an explicitly assigned environment.
-    if (!environmentId || !Array.isArray(membership.environmentIds)) return false;
+    if (!hasText(environmentId) || !Array.isArray(membership.environmentIds)) return false;
     if (!membership.environmentIds.includes(environmentId)) return false;
   }
 
