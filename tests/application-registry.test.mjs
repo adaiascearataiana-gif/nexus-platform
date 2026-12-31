@@ -71,17 +71,23 @@ test("rejects non-object registration payloads", () => {
   assert.equal(validateApplicationRegistration([]).valid, false);
 });
 
-test("application ownership is bound to exactly one organization", () => {
+test("application ownership requires nonblank resource and tenant identifiers", () => {
   const application = { id: "app-a", organizationId: "org-a" };
   assert.equal(applicationBelongsToOrganization(application, "org-a"), true);
   assert.equal(applicationBelongsToOrganization(application, "org-b"), false);
+  assert.equal(applicationBelongsToOrganization(application, " "), false);
+  assert.equal(applicationBelongsToOrganization({ ...application, id: " " }, "org-a"), false);
+  assert.equal(applicationBelongsToOrganization({ ...application, organizationId: " " }, " "), false);
   assert.equal(applicationBelongsToOrganization(null, "org-a"), false);
 });
 
-test("environment ownership is bound to its parent application", () => {
+test("environment ownership requires nonblank environment and parent identifiers", () => {
   const environment = { id: "env-prod", applicationId: "app-a" };
   assert.equal(environmentBelongsToApplication(environment, "app-a"), true);
   assert.equal(environmentBelongsToApplication(environment, "app-b"), false);
+  assert.equal(environmentBelongsToApplication(environment, " "), false);
+  assert.equal(environmentBelongsToApplication({ ...environment, id: " " }, "app-a"), false);
+  assert.equal(environmentBelongsToApplication({ ...environment, applicationId: " " }, " "), false);
   assert.equal(environmentBelongsToApplication(null, "app-a"), false);
 });
 
