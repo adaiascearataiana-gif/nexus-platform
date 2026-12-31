@@ -210,3 +210,33 @@ test("rejects empty or whitespace-only identity and scope values", () => {
     false,
   );
 });
+
+test("rejects blank application and environment scopes for operators", () => {
+  const operator = {
+    ...base,
+    membership: {
+      ...base.membership,
+      role: "app-operator",
+      applicationIds: ["app-a", " "],
+      environmentIds: ["env-staging", " "],
+    },
+  };
+  assert.equal(
+    canPerformOrganizationAction({
+      ...operator,
+      permission: "applications:operate",
+      applicationId: " ",
+      environmentId: "env-staging",
+    }),
+    false,
+  );
+  assert.equal(
+    canPerformOrganizationAction({
+      ...operator,
+      permission: "applications:operate",
+      applicationId: "app-a",
+      environmentId: " ",
+    }),
+    false,
+  );
+});
