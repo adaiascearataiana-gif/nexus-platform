@@ -3,7 +3,7 @@ name: NEXUS quality gates
 on:
   pull_request:
   push:
-    branches: [main, nexus-foundation, nexus-identity-input-hardening-20261230]
+    branches: [main, nexus-foundation, nexus-identity-input-hardening-20261230, nexus-membership-snapshot-freeze-20261231]
 
 permissions:
   contents: read
