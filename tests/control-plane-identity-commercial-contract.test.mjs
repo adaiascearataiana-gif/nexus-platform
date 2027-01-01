@@ -170,7 +170,7 @@ test("usage totals remain isolated by organization, product, metric and period",
       from: "2027-01-01T00:00:00Z",
       to: "2027-01-02T00:00:00Z",
     }),
-    { valid: true, total: 7 },
+    { valid: true, total: 12 },
   );
 });
 
@@ -240,9 +240,18 @@ test("usage aggregation counts one event per idempotency key in a scoped period"
       organizationId: "org-a",
       productId: "fast-log",
       metric: "deliveries",
-      source: "synthetic-retry",
+      source: "synthetic-test",
       quantity: 7,
       occurredAt: "2027-01-01T10:01:00Z",
+    },
+    {
+      idempotencyKey: "same-event-key",
+      organizationId: "org-a",
+      productId: "fast-log",
+      metric: "deliveries",
+      source: "synthetic-other-source",
+      quantity: 5,
+      occurredAt: "2027-01-01T10:02:00Z",
     },
   ];
 
