@@ -1,0 +1,31 @@
+name: NEXUS schema candidate static validation
+
+on:
+  pull_request:
+    paths:
+      - 'infra/postgres/nexus-control-plane-schema.candidate.sql'
+      - 'scripts/validate-nexus-schema-candidate.mjs'
+      - '.github/workflows/nexus-schema-candidate-validation.yml'
+  push:
+    branches:
+      - nexus-postgres-schema-candidate-20270101
+    paths:
+      - 'infra/postgres/nexus-control-plane-schema.candidate.sql'
+      - 'scripts/validate-nexus-schema-candidate.mjs'
+      - '.github/workflows/nexus-schema-candidate-validation.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  static-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validate candidate SQL invariants without database access
+        run: node scripts/validate-nexus-schema-candidate.mjs
+      - name: Check patch whitespace
+        run: git diff --check
