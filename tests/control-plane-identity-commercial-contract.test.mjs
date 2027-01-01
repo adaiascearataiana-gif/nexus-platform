@@ -297,3 +297,36 @@ test("subscription and contract lifecycle reject invalid state transitions", () 
     endsAt: "2027-01-01T11:59:59Z",
   }, now), false);
 });
+
+
+test("membership revocation is re-evaluated on every request", async () => {
+  let membershipStatus = "active";
+  let lookups = 0;
+  const dependencies = {
+    request: {},
+    organizationId: "org-a",
+    verifySession: async () => ({ userId: "user-a" }),
+    membershipRepository: {
+      findByUserAndOrganization: async ({ userId, organizationId }) => {
+        lookups += 1;
+        assert.equal(userId, "user-a");
+        assert.equal(organizationId, "org-a");
+        return {
+          userId,
+          organizationId,
+          role: "org-admin",
+          status: membershipStatus,
+        };
+      },
+    },
+  };
+
+  const firstRequest = await resolveTrustedOrganizationContext(dependencies);
+  assert.equal(firstRequest?.actorId, "user-a");
+  assert.equal(lookups, 1);
+
+  membershipStatus = "revoked";
+  const nextRequest = await resolveTrustedOrganizationContext(dependencies);
+  assert.equal(nextRequest, null);
+  assert.equal(lookups, 2);
+});
