@@ -5,7 +5,7 @@ const LICENSE_STATUSES = new Set(["draft", "active", "suspended", "revoked", "ex
 
 function isoDateStringIsValid(value) {
   if (typeof value !== "string" || value.trim().length === 0) return false;
-  const match = /^(\\d{4})-(\\d{2})-(\\d{2})(?:T.*)?$/.exec(value);
+  const match = /^(\d{4})-(\d{2})-(\d{2})(?:T.*)?$/.exec(value);
   if (!match) return false;
   const year = Number(match[1]);
   const month = Number(match[2]);
@@ -21,7 +21,6 @@ function optionalDateIsValid(value) {
   return isoDateStringIsValid(value);
 }
 
-/** License binds a customer organization to one product and immutable plan version. */
 export function validateLicense(license) {
   const errors = [];
   if (!license || typeof license !== "object" || Array.isArray(license)) {
@@ -35,9 +34,7 @@ export function validateLicense(license) {
       typeof license.plan.code !== "string" || !Number.isInteger(license.plan.version)) {
     errors.push("license must reference a versioned plan for the same product");
   }
-  if (!optionalDateIsValid(license.expiresAt)) {
-    errors.push("expiresAt must be a valid date when provided");
-  }
+  if (!optionalDateIsValid(license.expiresAt)) errors.push("expiresAt must be a valid date when provided");
   return { valid: errors.length === 0, errors };
 }
 
