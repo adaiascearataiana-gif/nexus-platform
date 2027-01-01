@@ -24,9 +24,9 @@ test("allows controlled contract amendment and termination transitions", () => {
   assert.equal(canTransitionContract("terminated", "active"), false);
 });
 
-test("provided contract dates must be non-empty valid date strings", () => {
+test("provided contract dates must be non-empty valid calendar date strings", () => {
   for (const field of ["startsAt", "endsAt", "acceptedAt"]) {
-    for (const value of ["", "not-a-date", 0, false]) {
+    for (const value of ["", "not-a-date", "2026-02-31T00:00:00Z", 0, false]) {
       assert.equal(validateContract({ ...contract, [field]: value }).valid, false);
     }
   }
