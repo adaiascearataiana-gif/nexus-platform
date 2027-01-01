@@ -48,3 +48,15 @@ Use a fresh local/disposable PostgreSQL instance with no connection string, cred
 - No migration execution against customer data.
 - No broad `USING (true)` policies or guessed identity helper functions.
 - No assumption that the current in-memory repository proves PostgreSQL behavior.
+
+## Executed disposable PostgreSQL evidence (2027-01-01)
+
+- Workflow: `NEXUS disposable PostgreSQL schema validation`, run `53215253483`.
+- PostgreSQL service: ephemeral PostgreSQL 16 in GitHub Actions.
+- Candidate DDL application: passed; all 11 candidate tables created.
+- Synthetic test script: `scripts/test-nexus-postgres-candidate.sql`; passed.
+- Verified negative cases: duplicate tenant membership, cross-tenant subscription composite-FK mismatch, duplicate usage idempotency key, and negative usage quantity.
+- The SQL test transaction ends with `ROLLBACK`; the service container is stopped after the job.
+- No production or pilot database was contacted.
+
+This run validates PostgreSQL parsing and the listed constraints only. It does **not** validate RLS, identity mapping, role grants, append-only behavior, or published-plan immutability. Those remain gated by the decisions above.
