@@ -6,6 +6,13 @@ const sql = readFileSync(path, 'utf8');
 
 const required = [
   /CREATE SCHEMA IF NOT EXISTS nexus_control/i,
+  /status IN \\('active', 'suspended', 'revoked'\\)/i,
+  /status IN \\('pending', 'active', 'suspended', 'closed'\\)/i,
+  /status IN \\('invited', 'active', 'suspended', 'revoked'\\)/i,
+  /status IN \\('active', 'retired'\\)/i,
+  /status IN \\('draft', 'published', 'retired'\\)/i,
+  /status IN \\('pending', 'active', 'suspended', 'revoked', 'expired'\\)/i,
+  /status IN \\('draft', 'pending_signature', 'active', 'expired', 'terminated'\\)/i,
   /CREATE TABLE nexus_control\.tenant_membership/i,
   /PRIMARY KEY \(tenant_id, user_id\)/i,
   /CREATE TABLE nexus_control\.tenant_product/i,
