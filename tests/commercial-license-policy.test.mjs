@@ -36,8 +36,8 @@ test("rejects malformed licenses and expired licenses", () => {
   }), false);
 });
 
-test("a provided license expiration must be a non-empty valid date string", () => {
-  for (const expiresAt of ["", "not-a-date", 0, false]) {
+test("a provided license expiration must be a non-empty valid calendar date string", () => {
+  for (const expiresAt of ["", "not-a-date", "2026-02-31T00:00:00Z", 0, false]) {
     assert.equal(validateLicense({ ...license, expiresAt }).valid, false);
     assert.equal(licenseGrantsProductAccess({
       license: { ...license, expiresAt }, plan, subscription,
