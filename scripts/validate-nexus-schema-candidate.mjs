@@ -17,6 +17,7 @@ const required = [
   /FOREIGN KEY \(tenant_product_id, tenant_id, product_id\)/i,
   /CREATE TABLE nexus_control\.license/i,
   /FOREIGN KEY \(subscription_id, tenant_product_id\)/i,
+  /FOREIGN KEY \(subscription_id, tenant_id, product_id, plan_id\)[\s\S]*REFERENCES nexus_control\.subscription \(id, tenant_id, product_id, plan_id\)/i,
   /CREATE TABLE nexus_control\.contract/i,
   /CREATE TABLE nexus_control\.usage_event/i,
   /UNIQUE \(tenant_id, product_id, metric_code, source, idempotency_key\)/i,
