@@ -2,7 +2,7 @@ const hasText = (value) => typeof value === "string" && value.trim().length > 0;
 
 function isoDateStringIsValid(value) {
   if (typeof value !== "string" || value.trim().length === 0) return false;
-  const match = /^(\\d{4})-(\\d{2})-(\\d{2})(?:T.*)?$/.exec(value);
+  const match = /^(\d{4})-(\d{2})-(\d{2})(?:T.*)?$/.exec(value);
   if (!match) return false;
   const year = Number(match[1]);
   const month = Number(match[2]);
@@ -15,11 +15,6 @@ function isoDateStringIsValid(value) {
 
 const isValidDateString = isoDateStringIsValid;
 
-/**
- * Validate an append-only usage event. Authentication of the emitting
- * integration, tenant resolution, idempotent persistence and audit logging
- * must happen in the trusted service layer.
- */
 export function validateUsageEvent(event) {
   const errors = [];
   if (!event || typeof event !== "object" || Array.isArray(event)) {
@@ -37,7 +32,6 @@ export function validateUsageEvent(event) {
   return { valid: errors.length === 0, errors };
 }
 
-/** Sum only validated events matching the requested tenant/product/metric scope. */
 export function sumUsage({ events, organizationId, productId, metric, from, to }) {
   if (!Array.isArray(events) || !hasText(organizationId) || !hasText(productId) ||
       !hasText(metric) || !isValidDateString(from) ||
