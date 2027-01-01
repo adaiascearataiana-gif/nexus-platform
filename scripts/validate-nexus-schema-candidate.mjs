@@ -21,6 +21,11 @@ const required = [
   /CREATE TABLE nexus_control\.contract/i,
   /CREATE TABLE nexus_control\.usage_event/i,
   /UNIQUE \(tenant_id, product_id, metric_code, source, idempotency_key\)/i,
+  /FOREIGN KEY \(tenant_product_id, tenant_id, product_id\)[\s\S]*REFERENCES nexus_control\.tenant_product \(id, tenant_id, product_id\)/i,
+  /FOREIGN KEY \(subscription_id, tenant_product_id\)[\s\S]*REFERENCES nexus_control\.subscription \(id, tenant_product_id\)/i,
+  /FOREIGN KEY \(tenant_id, product_id\)[\s\S]*REFERENCES nexus_control\.tenant_product \(tenant_id, product_id\)/i,
+  /quantity numeric\(20, 6\) NOT NULL CHECK \(quantity >= 0\)/i,
+  /FOREIGN KEY \(actor_user_id\)[\s\S]*REFERENCES nexus_control\.user_identity \(id\)/i,
   /CREATE TABLE nexus_control\.audit_event/i,
   /NOT EXECUTED/i,
 ];
