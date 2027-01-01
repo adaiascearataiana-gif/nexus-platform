@@ -48,3 +48,17 @@ test("rejects non-boolean capabilities and negative or fractional quotas", () =>
     limits: { users: 1.5 },
   }).valid, false);
 });
+
+test("plan identity comparison rejects malformed or missing identities", () => {
+  assert.equal(samePlanVersion("invalid", "also-invalid"), false);
+  assert.equal(samePlanVersion([], []), false);
+  assert.equal(samePlanVersion({ ...plan, productId: "" }, { ...plan, productId: "" }), false);
+  assert.equal(samePlanVersion({ ...plan, version: 0 }, { ...plan, version: 0 }), false);
+});
+
+test("retirement requires a valid published plan and an exact zero subscription count", () => {
+  assert.equal(canRetirePlan({ ...plan, amountMinor: -1 }, 0), false);
+  assert.equal(canRetirePlan({ ...plan, status: "draft" }, 0), false);
+  assert.equal(canRetirePlan(plan, -1), false);
+  assert.equal(canRetirePlan(plan, 0.5), false);
+});

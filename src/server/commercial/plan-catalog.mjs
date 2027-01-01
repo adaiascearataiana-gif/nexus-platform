@@ -2,6 +2,7 @@ const PLAN_STATUSES = new Set(["draft", "published", "retired"]);
 const BILLING_INTERVALS = new Set(["monthly", "yearly", "one-time"]);
 
 const hasText = (value) => typeof value === "string" && value.trim().length > 0;
+const isRecord = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
 
 /**
  * Validate a versioned plan definition. Prices are integer minor units
@@ -9,7 +10,7 @@ const hasText = (value) => typeof value === "string" && value.trim().length > 0;
  */
 export function validatePlanDefinition(plan) {
   const errors = [];
-  if (!plan || typeof plan !== "object" || Array.isArray(plan)) {
+  if (!isRecord(plan)) {
     return { valid: false, errors: ["plan must be an object"] };
   }
   if (!hasText(plan.productId)) errors.push("productId is required");
@@ -26,18 +27,14 @@ export function validatePlanDefinition(plan) {
   if (!hasText(plan.currency) || !/^[A-Z]{3}$/.test(plan.currency)) {
     errors.push("currency must be a three-letter uppercase code");
   }
-  if (!plan.entitlements || typeof plan.entitlements !== "object" || Array.isArray(plan.entitlements)) {
-    errors.push("entitlements must be an object");
-  }
-  if (!plan.limits || typeof plan.limits !== "object" || Array.isArray(plan.limits)) {
-    errors.push("limits must be an object");
-  }
-  if (plan.entitlements && typeof plan.entitlements === "object" && !Array.isArray(plan.entitlements)) {
+  if (!isRecord(plan.entitlements)) errors.push("entitlements must be an object");
+  if (!isRecord(plan.limits)) errors.push("limits must be an object");
+  if (isRecord(plan.entitlements)) {
     for (const [key, enabled] of Object.entries(plan.entitlements)) {
       if (!hasText(key) || typeof enabled !== "boolean") errors.push("entitlements must map capability names to booleans");
     }
   }
-  if (plan.limits && typeof plan.limits === "object" && !Array.isArray(plan.limits)) {
+  if (isRecord(plan.limits)) {
     for (const [key, limit] of Object.entries(plan.limits)) {
       if (!hasText(key) || !Number.isInteger(limit) || limit < 0) errors.push("limits must map quota names to non-negative integers");
     }
@@ -53,14 +50,22 @@ export function canPublishPlan(plan) {
 }
 
 export function samePlanVersion(left, right) {
-  return Boolean(left && right &&
+  const hasIdentity = (plan) => isRecord(plan) &&
+    hasText(plan.productId) &&
+    hasText(plan.code) &&
+    Number.isInteger(plan.version) &&
+    plan.version >= 1;
+
+  return Boolean(hasIdentity(left) && hasIdentity(right) &&
     left.productId === right.productId &&
     left.code === right.code &&
     left.version === right.version);
 }
 
 export function canRetirePlan(plan, activeSubscriptionCount) {
-  return Boolean(plan && plan.status === "published" &&
-    Number.isInteger(activeSubscriptionCount) && activeSubscriptionCount >= 0 &&
+  return Boolean(validatePlanDefinition(plan).valid &&
+    plan.status === "published" &&
+    Number.isInteger(activeSubscriptionCount) &&
+    activeSubscriptionCount >= 0 &&
     activeSubscriptionCount === 0);
 }
