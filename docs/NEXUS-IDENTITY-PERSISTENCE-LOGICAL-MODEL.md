@@ -128,6 +128,20 @@ A proposta abaixo é um contrato de integridade para orientar uma futura migrati
 
 O modelo permanece sem tabelas, migration, conexão ou escrita de banco nesta etapa.
 
+
+### 8.3 Adaptador sintético de persistência para contratos de repositório
+
+Foi adicionado em `tests/support/in-memory-control-plane-repository.mjs` um adaptador em memória, exclusivo da suíte de testes. Ele simula as operações de persistência do control plane sem conectar a PostgreSQL/Supabase.
+
+A suíte `tests/persistence-repository-contract.test.mjs` cobre:
+- unicidade de membership por tenant/usuário, habilitação tenant/produto e versão de plano;
+- rejeição de assinatura que combine tenant/produto com plano de outro produto;
+- rejeição de licença e contrato que referenciem assinatura de outro tenant;
+- idempotência de uso no escopo tenant/produto/métrica/origem;
+- registro de auditoria vinculado a tenant existente.
+
+Esse adaptador valida contratos da camada de repositório com dados sintéticos; **não prova constraints de PostgreSQL nem substitui homologação em banco descartável**. Não foi adicionada migration executável e nenhum banco foi aberto ou alterado.
+
 ## 9. Escopo desta proposta
 
 Somente documentação. Nenhuma tabela, migration, policy, endpoint, sessão, cobrança, segredo, conexão ou alteração de ambiente foi criada. Próxima etapa segura: transformar invariantes aprovadas em esquema e testes isolados, usando banco descartável e dados sintéticos.
