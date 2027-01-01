@@ -9,6 +9,12 @@ const transitions = {
   canceled: new Set(),
 };
 
+function optionalDateIsValid(value) {
+  if (value === undefined || value === null) return true;
+  return typeof value === "string" && value.trim().length > 0 &&
+    Number.isFinite(Date.parse(value));
+}
+
 export function canTransitionContract(from, to) {
   if (!Object.hasOwn(transitions, from)) return false;
   return transitions[from].has(to);
@@ -26,12 +32,13 @@ export function validateContract(contract) {
   if (!["draft", "pending_signature", "active", "amending", "suspended", "expired", "terminated", "canceled"].includes(contract.status)) {
     errors.push("status is invalid");
   }
-  if (contract.startsAt && !Number.isFinite(Date.parse(contract.startsAt))) errors.push("startsAt must be a valid date");
-  if (contract.endsAt && !Number.isFinite(Date.parse(contract.endsAt))) errors.push("endsAt must be a valid date");
-  if (contract.startsAt && contract.endsAt && Date.parse(contract.endsAt) <= Date.parse(contract.startsAt)) {
+  if (!optionalDateIsValid(contract.startsAt)) errors.push("startsAt must be a valid date when provided");
+  if (!optionalDateIsValid(contract.endsAt)) errors.push("endsAt must be a valid date when provided");
+  if (contract.startsAt != null && contract.endsAt != null &&
+      Date.parse(contract.endsAt) <= Date.parse(contract.startsAt)) {
     errors.push("endsAt must be after startsAt");
   }
-  if (contract.acceptedAt && !Number.isFinite(Date.parse(contract.acceptedAt))) errors.push("acceptedAt must be a valid date");
+  if (!optionalDateIsValid(contract.acceptedAt)) errors.push("acceptedAt must be a valid date when provided");
   if (contract.status === "active" && !contract.acceptedAt) errors.push("active contracts require acceptedAt");
   return { valid: errors.length === 0, errors };
 }
