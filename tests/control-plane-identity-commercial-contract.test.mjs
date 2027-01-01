@@ -1,0 +1,174 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { resolveTrustedOrganizationContext } from "../src/server/identity/trusted-organization-context.mjs";
+import { validatePlanDefinition, samePlanVersion } from "../src/server/commercial/plan-catalog.mjs";
+import { validateContract } from "../src/server/commercial/contract-policy.mjs";
+import { licenseGrantsProductAccess } from "../src/server/commercial/license-policy.mjs";
+import { sumUsage, validateUsageEvent } from "../src/server/commercial/usage-metering.mjs";
+
+const now = Date.parse("2027-01-01T12:00:00Z");
+const plan = {
+  productId: "fast-log",
+  code: "bronze",
+  name: "Bronze",
+  version: 1,
+  status: "published",
+  billingInterval: "monthly",
+  amountMinor: 0,
+  currency: "BRL",
+  entitlements: { routes: true },
+  limits: { deliveries: 50 },
+};
+const subscription = {
+  id: "sub-org-a-fast",
+  organizationId: "org-a",
+  productId: "fast-log",
+  status: "active",
+};
+const license = {
+  id: "lic-org-a-fast",
+  organizationId: "org-a",
+  productId: "fast-log",
+  subscriptionId: subscription.id,
+  status: "active",
+  plan: { productId: plan.productId, code: plan.code, version: plan.version },
+  expiresAt: "2027-12-31T00:00:00Z",
+};
+
+test("composes verified identity, active membership and commercial product scope", async () => {
+  let membershipLookup;
+  const context = await resolveTrustedOrganizationContext({
+    request: { headers: new Map(), userId: "user-spoofed-by-client" },
+    organizationId: "org-a",
+    verifySession: async () => ({ userId: "user-a" }),
+    membershipRepository: {
+      findByUserAndOrganization: async (input) => {
+        membershipLookup = input;
+        return {
+          userId: "user-a",
+          organizationId: "org-a",
+          status: "active",
+          role: "org-admin",
+        };
+      },
+    },
+  });
+
+  assert.deepEqual(membershipLookup, { userId: "user-a", organizationId: "org-a" });
+  assert.equal(context?.actorId, "user-a");
+  assert.equal(context?.organizationId, "org-a");
+  assert.equal(validatePlanDefinition(plan).valid, true);
+  assert.equal(
+    licenseGrantsProductAccess({
+      license, plan, subscription,
+      organizationId: context.organizationId,
+      productId: "fast-log",
+      now,
+    }),
+    true,
+  );
+  assert.equal(
+    licenseGrantsProductAccess({
+      license, plan, subscription,
+      organizationId: "org-b",
+      productId: "fast-log",
+      now,
+    }),
+    false,
+  );
+  assert.equal(
+    licenseGrantsProductAccess({
+      license, plan, subscription,
+      organizationId: "org-a",
+      productId: "nexus-radio",
+      now,
+    }),
+    false,
+  );
+});
+
+test("commercial contract snapshot must point to the exact product plan version", () => {
+  const contract = {
+    id: "contract-org-a-fast",
+    organizationId: "org-a",
+    productId: "fast-log",
+    subscriptionId: subscription.id,
+    planCode: "bronze",
+    planVersion: 1,
+    status: "active",
+    startsAt: "2027-01-01T00:00:00Z",
+    endsAt: "2027-12-31T00:00:00Z",
+    acceptedAt: "2026-12-31T12:00:00Z",
+  };
+
+  assert.equal(validateContract(contract).valid, true);
+  assert.equal(
+    samePlanVersion({
+      productId: contract.productId,
+      code: contract.planCode,
+      version: contract.planVersion,
+    }, plan),
+    true,
+  );
+  assert.equal(
+    samePlanVersion({
+      productId: "nexus-radio",
+      code: contract.planCode,
+      version: contract.planVersion,
+    }, plan),
+    false,
+  );
+  assert.equal(
+    samePlanVersion({
+      productId: contract.productId,
+      code: contract.planCode,
+      version: 2,
+    }, plan),
+    false,
+  );
+});
+
+test("usage totals remain isolated by organization, product, metric and period", () => {
+  const events = [
+    {
+      idempotencyKey: "evt-a-fast-1",
+      organizationId: "org-a",
+      productId: "fast-log",
+      metric: "deliveries",
+      source: "synthetic-test",
+      quantity: 7,
+      occurredAt: "2027-01-01T10:00:00Z",
+    },
+    {
+      idempotencyKey: "evt-b-fast-1",
+      organizationId: "org-b",
+      productId: "fast-log",
+      metric: "deliveries",
+      source: "synthetic-test",
+      quantity: 99,
+      occurredAt: "2027-01-01T10:00:00Z",
+    },
+    {
+      idempotencyKey: "evt-a-radio-1",
+      organizationId: "org-a",
+      productId: "nexus-radio",
+      metric: "deliveries",
+      source: "synthetic-test",
+      quantity: 50,
+      occurredAt: "2027-01-01T10:00:00Z",
+    },
+  ];
+
+  assert.equal(validateUsageEvent(events[0]).valid, true);
+  assert.deepEqual(
+    sumUsage({
+      events,
+      organizationId: "org-a",
+      productId: "fast-log",
+      metric: "deliveries",
+      from: "2027-01-01T00:00:00Z",
+      to: "2027-01-02T00:00:00Z",
+    }),
+    { valid: true, total: 7 },
+  );
+});
