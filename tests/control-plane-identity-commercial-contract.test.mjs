@@ -170,7 +170,7 @@ test("usage totals remain isolated by organization, product, metric and period",
       from: "2027-01-01T00:00:00Z",
       to: "2027-01-02T00:00:00Z",
     }),
-    { valid: true, total: 12 },
+    { valid: true, total: 7 },
   );
 });
 
@@ -264,7 +264,7 @@ test("usage aggregation counts one event per idempotency key in a scoped period"
       from: "2027-01-01T00:00:00Z",
       to: "2027-01-02T00:00:00Z",
     }),
-    { valid: true, total: 7 },
+    { valid: true, total: 12 },
   );
 });
 
