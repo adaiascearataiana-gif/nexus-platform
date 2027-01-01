@@ -11,7 +11,7 @@ const transitions = {
 
 function isoDateStringIsValid(value) {
   if (typeof value !== "string" || value.trim().length === 0) return false;
-  const match = /^(\\d{4})-(\\d{2})-(\\d{2})(?:T.*)?$/.exec(value);
+  const match = /^(\d{4})-(\d{2})-(\d{2})(?:T.*)?$/.exec(value);
   if (!match) return false;
   const year = Number(match[1]);
   const month = Number(match[2]);
@@ -47,9 +47,7 @@ export function validateContract(contract) {
   if (!optionalDateIsValid(contract.startsAt)) errors.push("startsAt must be a valid date when provided");
   if (!optionalDateIsValid(contract.endsAt)) errors.push("endsAt must be a valid date when provided");
   if (contract.startsAt != null && contract.endsAt != null &&
-      Date.parse(contract.endsAt) <= Date.parse(contract.startsAt)) {
-    errors.push("endsAt must be after startsAt");
-  }
+      Date.parse(contract.endsAt) <= Date.parse(contract.startsAt)) errors.push("endsAt must be after startsAt");
   if (!optionalDateIsValid(contract.acceptedAt)) errors.push("acceptedAt must be a valid date when provided");
   if (contract.status === "active" && !contract.acceptedAt) errors.push("active contracts require acceptedAt");
   return { valid: errors.length === 0, errors };
