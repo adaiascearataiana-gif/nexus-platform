@@ -43,6 +43,22 @@ Os nomes são conceituais; nomes físicos, tipos, chaves e normalização depend
 9. Revogação de membership e suspensão de tenant/tenant_product devem bloquear novas operações conforme política central.
 10. Acesso de suporte global é uma capacidade separada, com justificativa e auditoria.
 
+
+## 3.1 Constraints for isolated persistence (proposal)
+
+The logical model should translate to database constraints before any application writes are enabled:
+
+- `tenant_membership`: unique key `(tenant_id, user_id)`; lookup index `(user_id, status, tenant_id)`.
+- `tenant_product`: unique key `(tenant_id, product_id)`.
+- Tenant-owned commercial rows carry non-null `tenant_id` and `product_id` where applicable.
+- `subscription`, `license` and `contract` must reference the same tenant/product pair as `tenant_product`; prefer composite foreign keys over application-only checks.
+- `usage_event`: unique idempotency constraint `(tenant_id, product_id, source, idempotency_key)`; retries must not add usage twice.
+- Membership status is checked on every protected request. A revoked/suspended membership denies new context even if the client still holds an old tenant selection.
+- Tenant RLS policies derive the actor from the verified database session and compare against the membership row. A client-supplied tenant header or ID is only a selector, never proof of membership.
+- Audit and usage records are append-only for normal application roles; corrections use compensating records rather than editing history.
+
+These are logical persistence constraints for review. They are not SQL, migrations, policies, or proof that the current database enforces them.
+
 ## 4. Contexto de autorização
 
 Fluxo proposto:
