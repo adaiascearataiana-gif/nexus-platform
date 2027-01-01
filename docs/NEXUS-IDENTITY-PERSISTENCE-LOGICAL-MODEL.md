@@ -99,6 +99,15 @@ Credenciais de integração são por ambiente e por produto. Nenhum segredo de c
 - Regras comerciais finais de trial, renovação, suspensão, cancelamento e prorrata.
 - Contrato de API de entitlement entre HUB e aplicações.
 
+
+### 8.1 Alinhamento de nomenclatura: tenant × organization
+
+- O modelo lógico do NEXUS adota **tenant** como conceito canônico do control plane e usa tenant_id nas relações propostas.
+- Os contratos executáveis atuais ainda usam organizationId/organization_id nos módulos puros de autorização e licenciamento.
+- Até a escolha e aprovação do esquema físico, essa diferença é explícita: organizationId é o nome de compatibilidade do código atual; não deve ser misturado silenciosamente com tenant_id em consultas, eventos ou chaves.
+- A futura camada de repositório/adaptação deverá converter o identificador canônico de tenant para o formato interno legado, sempre a partir do contexto validado no servidor. O cliente não poderá escolher ou sobrescrever essa associação.
+- Antes da primeira migration, a suíte deverá provar a mesma regra de isolamento nos dois vocabulários e rejeitar relações tenant/organization divergentes. Nenhuma renomeação ampla ou alteração de dados faz parte desta etapa.
+
 ## 9. Escopo desta proposta
 
 Somente documentação. Nenhuma tabela, migration, policy, endpoint, sessão, cobrança, segredo, conexão ou alteração de ambiente foi criada. Próxima etapa segura: transformar invariantes aprovadas em esquema e testes isolados, usando banco descartável e dados sintéticos.
