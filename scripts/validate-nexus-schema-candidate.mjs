@@ -7,7 +7,7 @@ const sql = readFileSync(path, 'utf8');
 const required = [
   /CREATE SCHEMA IF NOT EXISTS nexus_control/i,
   /CREATE TABLE nexus_control\.tenant_membership/i,
-  /UNIQUE \(tenant_id, user_id\)/i,
+  /PRIMARY KEY \(tenant_id, user_id\)/i,
   /CREATE TABLE nexus_control\.tenant_product/i,
   /UNIQUE \(tenant_id, product_id\)/i,
   /CREATE TABLE nexus_control\.plan/i,
