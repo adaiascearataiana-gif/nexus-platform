@@ -172,3 +172,88 @@ test("usage totals remain isolated by organization, product, metric and period",
     { valid: true, total: 7 },
   );
 });
+
+test("membership revocation, suspension and cross-organization links deny context", async () => {
+  const statuses = ["invited", "suspended", "revoked"];
+  for (const status of statuses) {
+    const context = await resolveTrustedOrganizationContext({
+      request: {},
+      organizationId: "org-a",
+      verifySession: async () => ({ userId: "user-a" }),
+      membershipRepository: {
+        findByUserAndOrganization: async () => ({
+          userId: "user-a",
+          organizationId: "org-a",
+          role: "org-admin",
+          status,
+        }),
+      },
+    });
+    assert.equal(context, null, `membership status ${status} must deny access`);
+  }
+
+  const wrongUser = await resolveTrustedOrganizationContext({
+    request: {},
+    organizationId: "org-a",
+    verifySession: async () => ({ userId: "user-a" }),
+    membershipRepository: {
+      findByUserAndOrganization: async () => ({
+        userId: "user-b",
+        organizationId: "org-a",
+        role: "org-admin",
+        status: "active",
+      }),
+    },
+  });
+  assert.equal(wrongUser, null);
+
+  const wrongOrganization = await resolveTrustedOrganizationContext({
+    request: {},
+    organizationId: "org-a",
+    verifySession: async () => ({ userId: "user-a" }),
+    membershipRepository: {
+      findByUserAndOrganization: async () => ({
+        userId: "user-a",
+        organizationId: "org-b",
+        role: "org-admin",
+        status: "active",
+      }),
+    },
+  });
+  assert.equal(wrongOrganization, null);
+});
+
+test("usage aggregation counts one event per idempotency key in a scoped period", () => {
+  const duplicateEvents = [
+    {
+      idempotencyKey: "same-event-key",
+      organizationId: "org-a",
+      productId: "fast-log",
+      metric: "deliveries",
+      source: "synthetic-test",
+      quantity: 7,
+      occurredAt: "2027-01-01T10:00:00Z",
+    },
+    {
+      idempotencyKey: "same-event-key",
+      organizationId: "org-a",
+      productId: "fast-log",
+      metric: "deliveries",
+      source: "synthetic-retry",
+      quantity: 7,
+      occurredAt: "2027-01-01T10:01:00Z",
+    },
+  ];
+
+  assert.deepEqual(
+    sumUsage({
+      events: duplicateEvents,
+      organizationId: "org-a",
+      productId: "fast-log",
+      metric: "deliveries",
+      from: "2027-01-01T00:00:00Z",
+      to: "2027-01-02T00:00:00Z",
+    }),
+    { valid: true, total: 7 },
+  );
+});
