@@ -45,8 +45,9 @@ export function sumUsage({ events, organizationId, productId, metric, from, to }
     const time = Date.parse(event.occurredAt);
     if (event.organizationId === organizationId && event.productId === productId &&
         event.metric === metric && time >= Date.parse(from) && time < Date.parse(to)) {
-      if (seenIdempotencyKeys.has(event.idempotencyKey)) continue;
-      seenIdempotencyKeys.add(event.idempotencyKey);
+      const dedupeKey = `${event.source}:${event.idempotencyKey}`;
+      if (seenIdempotencyKeys.has(dedupeKey)) continue;
+      seenIdempotencyKeys.add(dedupeKey);
       total += event.quantity;
       if (!Number.isFinite(total)) return { valid: false, total: 0 };
     }
