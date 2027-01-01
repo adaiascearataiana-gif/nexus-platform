@@ -27,8 +27,8 @@ test("sums only events for the exact organization, product, metric and period", 
   }), { valid: true, total: 2 });
 });
 
-test("usage timestamps and period boundaries must be valid date strings", () => {
-  for (const occurredAt of ["", "not-a-date", 0, false]) {
+test("usage timestamps and period boundaries must be valid calendar date strings", () => {
+  for (const occurredAt of ["", "not-a-date", "2026-02-31T00:00:00Z", 0, false]) {
     assert.equal(validateUsageEvent({ ...event, occurredAt }).valid, false);
   }
   const args = {
@@ -36,10 +36,10 @@ test("usage timestamps and period boundaries must be valid date strings", () => 
     metric: "active_users", from: "2026-12-01T00:00:00Z",
     to: "2027-01-01T00:00:00Z",
   };
-  for (const from of ["", "not-a-date", 0]) {
+  for (const from of ["", "not-a-date", "2026-02-31T00:00:00Z", 0]) {
     assert.deepEqual(sumUsage({ ...args, from }), { valid: false, total: 0 });
   }
-  for (const to of ["", "not-a-date", 0]) {
+  for (const to of ["", "not-a-date", "2026-02-31T00:00:00Z", 0]) {
     assert.deepEqual(sumUsage({ ...args, to }), { valid: false, total: 0 });
   }
 });
