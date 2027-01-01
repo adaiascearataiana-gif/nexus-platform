@@ -21,11 +21,34 @@ export function assertSubscriptionTransition(from, to) {
   }
 }
 
+function isoDateStringIsValid(value) {
+  if (typeof value !== "string" || value.trim().length === 0) return false;
+  const match = /^(\d{4})-(\d{2})-(\d{2})(?:T.*)?$/.exec(value);
+  if (!match) return false;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  if (month < 1 || month > 12) return false;
+  const leap = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
+  const days = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+  return day >= 1 && day <= days[month - 1] && Number.isFinite(Date.parse(value));
+}
+
+function optionalDateIsValid(value) {
+  if (value === undefined || value === null) return true;
+  return isoDateStringIsValid(value);
+}
+
 export function subscriptionGrantsProductAccess(subscription, now = Date.now()) {
   if (!subscription || !["trialing", "active"].includes(subscription.status)) return false;
   if (!Number.isFinite(now)) return false;
-  if (subscription.startsAt && Date.parse(subscription.startsAt) > now) return false;
-  if (subscription.endsAt && Date.parse(subscription.endsAt) <= now) return false;
-  if (subscription.trialEndsAt && Date.parse(subscription.trialEndsAt) <= now) return false;
+  if (!optionalDateIsValid(subscription.startsAt) ||
+      !optionalDateIsValid(subscription.endsAt) ||
+      !optionalDateIsValid(subscription.trialEndsAt)) return false;
+  if (subscription.startsAt != null && Date.parse(subscription.startsAt) > now) return false;
+  if (subscription.endsAt != null && Date.parse(subscription.endsAt) <= now) return false;
+  if (subscription.status === "trialing") {
+    if (subscription.trialEndsAt == null || Date.parse(subscription.trialEndsAt) <= now) return false;
+  }
   return true;
 }

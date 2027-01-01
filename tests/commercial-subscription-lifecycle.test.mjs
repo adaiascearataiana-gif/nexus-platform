@@ -19,3 +19,26 @@ test("only active or valid trial subscriptions grant product access", () => {
   assert.equal(subscriptionGrantsProductAccess({ status: "trialing", trialEndsAt: "2026-12-30T11:00:00Z" }, now), false);
   assert.equal(subscriptionGrantsProductAccess({ status: "active", endsAt: "2026-12-30T11:00:00Z" }, now), false);
 });
+
+test("trial subscriptions require a valid future expiration date", () => {
+  const now = Date.parse("2026-12-30T12:00:00Z");
+  for (const trialEndsAt of [undefined, "", "not-a-date", "2026-02-31T00:00:00Z", "2026-12-30T12:00:00Z"]) {
+    assert.equal(subscriptionGrantsProductAccess({ status: "trialing", trialEndsAt }, now), false);
+  }
+});
+
+test("malformed start and end dates fail closed", () => {
+  const now = Date.parse("2026-12-30T12:00:00Z");
+  for (const value of ["not-a-date", "", "2026-02-31T00:00:00Z", 0]) {
+    assert.equal(subscriptionGrantsProductAccess({ status: "active", startsAt: value }, now), false);
+    assert.equal(subscriptionGrantsProductAccess({ status: "active", endsAt: value }, now), false);
+  }
+});
+
+test("an active subscription is not limited by its historical trial expiration", () => {
+  const now = Date.parse("2026-12-30T12:00:00Z");
+  assert.equal(subscriptionGrantsProductAccess({
+    status: "active",
+    trialEndsAt: "2026-12-01T00:00:00Z",
+  }, now), true);
+});

@@ -26,3 +26,22 @@ test("effective entitlements disappear when the subscription is inactive", () =>
     plan, subscription: { ...subscription, status: "canceled" },
   }), { active: false, entitlements: {}, limits: {} });
 });
+
+test("array-shaped entitlement and quota maps fail closed", () => {
+  const arrayPlan = { entitlements: [true], limits: [5] };
+  assert.equal(hasEntitlement({ plan: arrayPlan, subscription, entitlement: "0" }), false);
+  assert.deepEqual(evaluateQuota({ plan: arrayPlan, quota: "0", currentUsage: 0 }), {
+    allowed: false, reason: "quota_not_configured",
+  });
+  assert.deepEqual(resolvePlanEntitlements({ plan: arrayPlan, subscription }), {
+    active: true, entitlements: {}, limits: {},
+  });
+});
+
+test("malformed usage containers do not crash entitlement resolution", () => {
+  assert.deepEqual(resolvePlanEntitlements({ plan, subscription, usage: null }), {
+    active: true,
+    entitlements: { reports: true, payroll: false },
+    limits: { users: { limit: 5, currentUsage: 0, remaining: 5 } },
+  });
+});
