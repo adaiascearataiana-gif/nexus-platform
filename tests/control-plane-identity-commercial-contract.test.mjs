@@ -2,7 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { resolveTrustedOrganizationContext } from "../src/server/identity/trusted-organization-context.mjs";
 import { validatePlanDefinition, samePlanVersion } from "../src/server/commercial/plan-catalog.mjs";
-import { validateContract } from "../src/server/commercial/contract-policy.mjs";
+import { validateContract, canTransitionContract } from "../src/server/commercial/contract-policy.mjs";
+import { subscriptionGrantsProductAccess, canTransitionSubscription } from "../src/server/commercial/subscription-lifecycle.mjs";
 import { licenseGrantsProductAccess } from "../src/server/commercial/license-policy.mjs";
 import { sumUsage, validateUsageEvent } from "../src/server/commercial/usage-metering.mjs";
 
@@ -256,4 +257,34 @@ test("usage aggregation counts one event per idempotency key in a scoped period"
     }),
     { valid: true, total: 7 },
   );
+});
+
+test("subscription and contract lifecycle reject invalid state transitions", () => {
+  assert.equal(canTransitionSubscription("draft", "trialing"), true);
+  assert.equal(canTransitionSubscription("active", "suspended"), true);
+  assert.equal(canTransitionSubscription("canceled", "active"), false);
+  assert.equal(canTransitionSubscription("expired", "active"), false);
+  assert.equal(canTransitionContract("pending_signature", "active"), true);
+  assert.equal(canTransitionContract("terminated", "active"), false);
+
+  assert.equal(subscriptionGrantsProductAccess({
+    id: "sub-active",
+    status: "active",
+    startsAt: "2027-01-01T00:00:00Z",
+    endsAt: "2027-02-01T00:00:00Z",
+  }, now), true);
+  assert.equal(subscriptionGrantsProductAccess({
+    id: "sub-suspended",
+    status: "suspended",
+  }, now), false);
+  assert.equal(subscriptionGrantsProductAccess({
+    id: "sub-trial-ended",
+    status: "trialing",
+    trialEndsAt: "2027-01-01T11:59:59Z",
+  }, now), false);
+  assert.equal(subscriptionGrantsProductAccess({
+    id: "sub-expired",
+    status: "active",
+    endsAt: "2027-01-01T11:59:59Z",
+  }, now), false);
 });
