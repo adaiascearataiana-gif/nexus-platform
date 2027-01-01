@@ -23,7 +23,7 @@ export function assertSubscriptionTransition(from, to) {
 
 function isoDateStringIsValid(value) {
   if (typeof value !== "string" || value.trim().length === 0) return false;
-  const match = /^(\\d{4})-(\\d{2})-(\\d{2})(?:T.*)?$/.exec(value);
+  const match = /^(\d{4})-(\d{2})-(\d{2})(?:T.*)?$/.exec(value);
   if (!match) return false;
   const year = Number(match[1]);
   const month = Number(match[2]);
@@ -42,20 +42,13 @@ function optionalDateIsValid(value) {
 export function subscriptionGrantsProductAccess(subscription, now = Date.now()) {
   if (!subscription || !["trialing", "active"].includes(subscription.status)) return false;
   if (!Number.isFinite(now)) return false;
-
-  // Malformed persisted dates must fail closed instead of silently granting access.
   if (!optionalDateIsValid(subscription.startsAt) ||
       !optionalDateIsValid(subscription.endsAt) ||
       !optionalDateIsValid(subscription.trialEndsAt)) return false;
-
   if (subscription.startsAt != null && Date.parse(subscription.startsAt) > now) return false;
   if (subscription.endsAt != null && Date.parse(subscription.endsAt) <= now) return false;
-
-  // A trial must have a real expiration. Once converted to active, the historical
-  // trialEndsAt value no longer limits the paid subscription.
   if (subscription.status === "trialing") {
     if (subscription.trialEndsAt == null || Date.parse(subscription.trialEndsAt) <= now) return false;
   }
-
   return true;
 }
