@@ -87,6 +87,7 @@ CREATE TABLE nexus_control.subscription (
   FOREIGN KEY (plan_id, product_id)
     REFERENCES nexus_control.plan (id, product_id) ON DELETE RESTRICT,
   UNIQUE (id, tenant_id, product_id),
+  UNIQUE (id, tenant_id, product_id, plan_id),
   UNIQUE (id, tenant_product_id)
 );
 
@@ -126,8 +127,8 @@ CREATE TABLE nexus_control.contract (
     REFERENCES nexus_control.tenant_product (tenant_id, product_id) ON DELETE RESTRICT,
   FOREIGN KEY (plan_id, product_id)
     REFERENCES nexus_control.plan (id, product_id) ON DELETE RESTRICT,
-  FOREIGN KEY (subscription_id, tenant_id, product_id)
-    REFERENCES nexus_control.subscription (id, tenant_id, product_id) ON DELETE RESTRICT,
+  FOREIGN KEY (subscription_id, tenant_id, product_id, plan_id)
+    REFERENCES nexus_control.subscription (id, tenant_id, product_id, plan_id) ON DELETE RESTRICT,
   UNIQUE (tenant_id, product_id, version)
 );
 
