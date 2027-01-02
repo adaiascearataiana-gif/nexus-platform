@@ -115,4 +115,63 @@ BEGIN
   END;
 END $$;
 
+DO $
+BEGIN
+  -- Published plan versions cannot be edited or deleted.
+  BEGIN
+    UPDATE nexus_control.plan
+      SET entitlements_schema = '{"modules":["changed"]}'::jsonb
+      WHERE code = 'bronze' AND version = 1;
+    RAISE EXCEPTION 'expected published plan update to be blocked';
+  EXCEPTION WHEN SQLSTATE '55000' THEN NULL;
+  END;
+
+  BEGIN
+    DELETE FROM nexus_control.plan WHERE code = 'bronze' AND version = 1;
+    RAISE EXCEPTION 'expected published plan delete to be blocked';
+  EXCEPTION WHEN SQLSTATE '55000' THEN NULL;
+  END;
+
+  -- Usage and audit ledgers reject UPDATE, DELETE and TRUNCATE.
+  BEGIN
+    UPDATE nexus_control.usage_event SET quantity = 2
+      WHERE id = (SELECT min(id) FROM nexus_control.usage_event);
+    RAISE EXCEPTION 'expected usage event update to be blocked';
+  EXCEPTION WHEN SQLSTATE '55000' THEN NULL;
+  END;
+
+  BEGIN
+    DELETE FROM nexus_control.usage_event
+      WHERE id = (SELECT min(id) FROM nexus_control.usage_event);
+    RAISE EXCEPTION 'expected usage event delete to be blocked';
+  EXCEPTION WHEN SQLSTATE '55000' THEN NULL;
+  END;
+
+  BEGIN
+    TRUNCATE TABLE nexus_control.usage_event;
+    RAISE EXCEPTION 'expected usage event truncate to be blocked';
+  EXCEPTION WHEN SQLSTATE '55000' THEN NULL;
+  END;
+
+  BEGIN
+    UPDATE nexus_control.audit_event SET details = '{"changed":true}'::jsonb
+      WHERE id = (SELECT min(id) FROM nexus_control.audit_event);
+    RAISE EXCEPTION 'expected audit event update to be blocked';
+  EXCEPTION WHEN SQLSTATE '55000' THEN NULL;
+  END;
+
+  BEGIN
+    DELETE FROM nexus_control.audit_event
+      WHERE id = (SELECT min(id) FROM nexus_control.audit_event);
+    RAISE EXCEPTION 'expected audit event delete to be blocked';
+  EXCEPTION WHEN SQLSTATE '55000' THEN NULL;
+  END;
+
+  BEGIN
+    TRUNCATE TABLE nexus_control.audit_event;
+    RAISE EXCEPTION 'expected audit event truncate to be blocked';
+  EXCEPTION WHEN SQLSTATE '55000' THEN NULL;
+  END;
+END $;
+
 ROLLBACK;
