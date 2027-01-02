@@ -237,6 +237,13 @@ BEGIN
 END $test$;
 RESET ROLE;
 
+-- Restore the synthetic principal after the preceding suspended-identity test.
+UPDATE nexus_control.user_identity SET status='active'
+WHERE id='10000000-0000-4000-8000-000000000001';
+UPDATE nexus_control.tenant_membership SET status='active'
+WHERE tenant_id='20000000-0000-4000-8000-000000000001'
+  AND user_id='10000000-0000-4000-8000-000000000001';
+
 -- Lifecycle probes document the exact current candidate-policy semantics.
 -- They deliberately do not invent deny rules: tenant and tenant_product policies
 -- do not currently filter their own status; product/plan policies filter only
