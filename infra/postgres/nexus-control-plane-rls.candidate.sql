@@ -45,7 +45,7 @@ CREATE POLICY nexus_tenant_product_member_read ON nexus_control.tenant_product
   USING (EXISTS (
     SELECT 1 FROM nexus_control.tenant_membership m
     JOIN nexus_control.user_identity i ON i.id=m.user_id
-    WHERE m.tenant_id=tenant_id AND m.status='active' AND i.status='active'
+    WHERE m.tenant_id=nexus_control.tenant_product.tenant_id AND m.status='active' AND i.status='active'
       AND i.provider=coalesce(auth.jwt()->'app_metadata'->>'provider', auth.jwt()->>'provider')
       AND i.subject=auth.jwt()->>'sub'
   ));
@@ -67,7 +67,7 @@ CREATE POLICY nexus_plan_scoped_read ON nexus_control.plan
     SELECT 1 FROM nexus_control.tenant_product tp
     JOIN nexus_control.tenant_membership m ON m.tenant_id=tp.tenant_id
     JOIN nexus_control.user_identity i ON i.id=m.user_id
-    WHERE tp.product_id=product_id AND tp.status='active' AND m.status='active' AND i.status='active'
+    WHERE tp.product_id=nexus_control.plan.product_id AND tp.status='active' AND m.status='active' AND i.status='active'
       AND i.provider=coalesce(auth.jwt()->'app_metadata'->>'provider', auth.jwt()->>'provider')
       AND i.subject=auth.jwt()->>'sub'
   ));
@@ -81,11 +81,11 @@ BEGIN
         EXISTS (
           SELECT 1 FROM nexus_control.tenant_membership m
           JOIN nexus_control.user_identity i ON i.id=m.user_id
-          WHERE m.tenant_id=tenant_id AND m.status=''active'' AND i.status=''active''
+          WHERE m.tenant_id=nexus_control.%I.tenant_id AND m.status=''active'' AND i.status=''active''
             AND i.provider=coalesce(auth.jwt()->''app_metadata''->>''provider'', auth.jwt()->>''provider'')
             AND i.subject=auth.jwt()->>''sub''
         )
-      )', 'nexus_'||t||'_tenant_read', t
+      )', 'nexus_'||t||'_tenant_read', t, t
     );
   END LOOP;
 END $$;
