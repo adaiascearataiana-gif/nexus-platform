@@ -309,6 +309,16 @@ BEGIN
   IF n<>0 THEN RAISE EXCEPTION 'Current product policy should hide product when tenant_product is suspended, got %',n; END IF;
   SELECT count(*) INTO n FROM nexus_control.plan;
   IF n<>0 THEN RAISE EXCEPTION 'Current plan policy should hide plans when tenant_product is suspended, got %',n; END IF;
+  SELECT count(*) INTO n FROM nexus_control.subscription;
+  IF n<>1 THEN RAISE EXCEPTION 'Current subscription policy still exposes subscription for suspended tenant_product under active membership, got %',n; END IF;
+  SELECT count(*) INTO n FROM nexus_control.license;
+  IF n<>1 THEN RAISE EXCEPTION 'Current license policy still exposes license for suspended tenant_product under active membership, got %',n; END IF;
+  SELECT count(*) INTO n FROM nexus_control.contract;
+  IF n<>1 THEN RAISE EXCEPTION 'Current contract policy still exposes contract for suspended tenant_product under active membership, got %',n; END IF;
+  SELECT count(*) INTO n FROM nexus_control.usage_event;
+  IF n<>1 THEN RAISE EXCEPTION 'Current usage_event policy still exposes usage for suspended tenant_product under active membership, got %',n; END IF;
+  SELECT count(*) INTO n FROM nexus_control.audit_event;
+  IF n<>1 THEN RAISE EXCEPTION 'Current audit_event policy still exposes audit event for suspended tenant_product under active membership, got %',n; END IF;
 END $test$;
 RESET ROLE;
 
@@ -325,6 +335,16 @@ BEGIN
   IF n<>0 THEN RAISE EXCEPTION 'Current product policy should hide product when tenant_product is terminated, got %',n; END IF;
   SELECT count(*) INTO n FROM nexus_control.plan;
   IF n<>0 THEN RAISE EXCEPTION 'Current plan policy should hide plans when tenant_product is terminated, got %',n; END IF;
+  SELECT count(*) INTO n FROM nexus_control.subscription;
+  IF n<>1 THEN RAISE EXCEPTION 'Current subscription policy still exposes subscription for terminated tenant_product under active membership, got %',n; END IF;
+  SELECT count(*) INTO n FROM nexus_control.license;
+  IF n<>1 THEN RAISE EXCEPTION 'Current license policy still exposes license for terminated tenant_product under active membership, got %',n; END IF;
+  SELECT count(*) INTO n FROM nexus_control.contract;
+  IF n<>1 THEN RAISE EXCEPTION 'Current contract policy still exposes contract for terminated tenant_product under active membership, got %',n; END IF;
+  SELECT count(*) INTO n FROM nexus_control.usage_event;
+  IF n<>1 THEN RAISE EXCEPTION 'Current usage_event policy still exposes usage for terminated tenant_product under active membership, got %',n; END IF;
+  SELECT count(*) INTO n FROM nexus_control.audit_event;
+  IF n<>1 THEN RAISE EXCEPTION 'Current audit_event policy still exposes audit event for terminated tenant_product under active membership, got %',n; END IF;
 END $test$;
 RESET ROLE;
 ROLLBACK;
