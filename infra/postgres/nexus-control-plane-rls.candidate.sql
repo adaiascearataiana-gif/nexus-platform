@@ -35,7 +35,7 @@ CREATE POLICY nexus_tenant_member_read ON nexus_control.tenant
   USING (EXISTS (
     SELECT 1 FROM nexus_control.tenant_membership m
     JOIN nexus_control.user_identity i ON i.id=m.user_id
-    WHERE m.tenant_id=id AND m.status='active' AND i.status='active'
+    WHERE m.tenant_id=nexus_control.tenant.id AND m.status='active' AND i.status='active'
       AND i.provider=coalesce(auth.jwt()->'app_metadata'->>'provider', auth.jwt()->>'provider')
       AND i.subject=auth.jwt()->>'sub'
   ));
