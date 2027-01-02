@@ -38,6 +38,10 @@ jobs:
         env:
           PGPASSWORD: nexus_test
         run: psql -h 127.0.0.1 -U nexus_test -d nexus_candidate_test -v ON_ERROR_STOP=1 -f infra/postgres/nexus-control-plane-schema.candidate.sql
+      - name: Apply candidate plan and ledger immutability guards
+        env:
+          PGPASSWORD: nexus_test
+        run: psql -h 127.0.0.1 -U nexus_test -d nexus_candidate_test -v ON_ERROR_STOP=1 -f infra/postgres/nexus-control-plane-immutability.candidate.sql
       - name: Prepare synthetic JWT shim and browser roles
         env:
           PGPASSWORD: nexus_test
