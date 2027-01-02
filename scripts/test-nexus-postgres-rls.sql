@@ -347,8 +347,6 @@ BEGIN
   IF n<>1 THEN RAISE EXCEPTION 'Current audit_event policy still exposes audit event for terminated tenant_product under active membership, got %',n; END IF;
 END $test$;
 RESET ROLE;
-ROLLBACK;
-
 
 -- Negative integrity tests: these assert only declared schema constraints.
 -- They do not introduce new business or authorization semantics.
@@ -453,4 +451,4 @@ BEGIN
   EXCEPTION WHEN check_violation THEN NULL;
   END;
 END $test$;
-\nROLLBACK;\n
+ROLLBACK;
