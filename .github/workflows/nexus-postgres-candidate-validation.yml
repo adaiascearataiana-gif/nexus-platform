@@ -1,0 +1,69 @@
+name: NEXUS disposable PostgreSQL schema validation
+
+on:
+  push:
+    branches:
+      - nexus-postgres-schema-candidate-20270101
+      - nexus-lifecycle-matrix-tests-20270102
+  pull_request:
+    paths:
+      - "infra/postgres/**"
+      - "scripts/test-nexus-postgres-candidate.sql"
+      - "scripts/test-nexus-postgres-rls.sql"
+      - ".github/workflows/nexus-postgres-candidate-validation.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  disposable-postgres:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: nexus_test
+          POSTGRES_PASSWORD: nexus_test
+          POSTGRES_DB: nexus_candidate_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U nexus_test -d nexus_candidate_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply candidate schema to ephemeral PostgreSQL
+        env:
+          PGPASSWORD: nexus_test
+        run: psql -h 127.0.0.1 -U nexus_test -d nexus_candidate_test -v ON_ERROR_STOP=1 -f infra/postgres/nexus-control-plane-schema.candidate.sql
+      - name: Apply candidate plan and ledger immutability guards
+        env:
+          PGPASSWORD: nexus_test
+        run: psql -h 127.0.0.1 -U nexus_test -d nexus_candidate_test -v ON_ERROR_STOP=1 -f infra/postgres/nexus-control-plane-immutability.candidate.sql
+      - name: Prepare synthetic JWT shim and browser roles
+        env:
+          PGPASSWORD: nexus_test
+        run: |
+          psql -h 127.0.0.1 -U nexus_test -d nexus_candidate_test -v ON_ERROR_STOP=1 <<'SQL'
+          CREATE ROLE authenticated NOLOGIN;
+          CREATE ROLE anon NOLOGIN;
+          CREATE SCHEMA auth;
+          CREATE FUNCTION auth.jwt() RETURNS jsonb LANGUAGE sql STABLE
+          AS 'SELECT nullif(current_setting(''request.jwt.claims'', true), '''')::jsonb';
+          GRANT USAGE ON SCHEMA auth TO authenticated;
+          GRANT EXECUTE ON FUNCTION auth.jwt() TO authenticated;
+          SQL
+      - name: Apply provisional RLS candidate
+        env:
+          PGPASSWORD: nexus_test
+        run: psql -h 127.0.0.1 -U nexus_test -d nexus_candidate_test -v ON_ERROR_STOP=1 -f infra/postgres/nexus-control-plane-rls.candidate.sql
+      - name: Run synthetic constraints and tenant isolation checks
+        env:
+          PGPASSWORD: nexus_test
+        run: psql -h 127.0.0.1 -U nexus_test -d nexus_candidate_test -v ON_ERROR_STOP=1 -f scripts/test-nexus-postgres-candidate.sql
+      - name: Run two-tenant RLS and browser-write denial tests
+        env:
+          PGPASSWORD: nexus_test
+        run: psql -h 127.0.0.1 -U nexus_test -d nexus_candidate_test -v ON_ERROR_STOP=1 -f scripts/test-nexus-postgres-rls.sql
