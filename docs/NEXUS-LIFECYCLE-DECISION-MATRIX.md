@@ -33,3 +33,19 @@ Matriz derivada exclusivamente de `infra/postgres/nexus-control-plane-rls.candid
 - Nenhuma policy, schema ou dado de produção foi modificado.
 - Testes usam apenas fixture sintética e PostgreSQL descartável.
 - Nenhuma regra foi escolhida em nome do proprietário.
+
+## Integridade relacional — testes negativos adicionados
+
+O workflow PostgreSQL descartável também verifica que as constraints declaradas rejeitam:
+- assinatura associada a tenant-product de outro tenant;
+- assinatura associada a plano de outro produto;
+- licença ligada a assinatura de outro tenant-product;
+- contrato ligado à assinatura de outro tenant;
+- evento de uso para combinação tenant/produto não associada;
+- repetição da chave de idempotência de uso;
+- quantidade negativa de uso;
+- assinatura com término anterior ao início;
+- versão de plano não positiva.
+
+Esses casos validam apenas FKs, unicidade e CHECKs já presentes no schema candidato. Não definem comportamento de negócio, autorização ou transições de estado. Todos os registros são sintéticos e a transação termina em ROLLBACK.
+
