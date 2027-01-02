@@ -4,10 +4,12 @@ on:
   push:
     branches:
       - nexus-postgres-schema-candidate-20270101
+      - nexus-lifecycle-matrix-tests-20270102
   pull_request:
     paths:
       - "infra/postgres/**"
       - "scripts/test-nexus-postgres-candidate.sql"
+      - "scripts/test-nexus-postgres-rls.sql"
       - ".github/workflows/nexus-postgres-candidate-validation.yml"
 
 permissions:
