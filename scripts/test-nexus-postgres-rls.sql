@@ -49,6 +49,16 @@ SELECT set_config('request.jwt.claims','{"sub":"synthetic-a","provider":"test"}'
 DO $test$
 DECLARE n integer;
 BEGIN
+  SELECT count(*) INTO n FROM nexus_control.user_identity;
+  IF n<>1 THEN RAISE EXCEPTION 'Tenant A expected only its own identity, got %',n; END IF;
+  SELECT count(*) INTO n FROM nexus_control.tenant_membership;
+  IF n<>1 THEN RAISE EXCEPTION 'Tenant A expected only its own membership, got %',n; END IF;
+  SELECT count(*) INTO n FROM nexus_control.tenant_product;
+  IF n<>1 THEN RAISE EXCEPTION 'Tenant A expected 1 visible tenant product, got %',n; END IF;
+  SELECT count(*) INTO n FROM nexus_control.product;
+  IF n<>1 THEN RAISE EXCEPTION 'Tenant A expected 1 visible product, got %',n; END IF;
+  SELECT count(*) INTO n FROM nexus_control.plan;
+  IF n<>1 THEN RAISE EXCEPTION 'Tenant A expected 1 visible plan, got %',n; END IF;
   SELECT count(*) INTO n FROM nexus_control.tenant;
   IF n<>1 THEN RAISE EXCEPTION 'Tenant A expected 1 visible tenant, got %',n; END IF;
   SELECT count(*) INTO n FROM nexus_control.subscription;
@@ -73,6 +83,16 @@ SELECT set_config('request.jwt.claims','{"sub":"synthetic-b","provider":"test"}'
 DO $test$
 DECLARE n integer;
 BEGIN
+  SELECT count(*) INTO n FROM nexus_control.user_identity;
+  IF n<>1 THEN RAISE EXCEPTION 'Tenant B expected only its own identity, got %',n; END IF;
+  SELECT count(*) INTO n FROM nexus_control.tenant_membership;
+  IF n<>1 THEN RAISE EXCEPTION 'Tenant B expected only its own membership, got %',n; END IF;
+  SELECT count(*) INTO n FROM nexus_control.tenant_product;
+  IF n<>1 THEN RAISE EXCEPTION 'Tenant B expected 1 visible tenant product, got %',n; END IF;
+  SELECT count(*) INTO n FROM nexus_control.product;
+  IF n<>1 THEN RAISE EXCEPTION 'Tenant B expected 1 visible product, got %',n; END IF;
+  SELECT count(*) INTO n FROM nexus_control.plan;
+  IF n<>1 THEN RAISE EXCEPTION 'Tenant B expected 1 visible plan, got %',n; END IF;
   SELECT count(*) INTO n FROM nexus_control.tenant;
   IF n<>1 THEN RAISE EXCEPTION 'Tenant B expected 1 visible tenant, got %',n; END IF;
   SELECT count(*) INTO n FROM nexus_control.subscription;
