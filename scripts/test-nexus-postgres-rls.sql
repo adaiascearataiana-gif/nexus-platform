@@ -1,0 +1,74 @@
+-- Disposable RLS integration test. All subjects/data are synthetic; rollback at end.
+\set ON_ERROR_STOP on
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='authenticated') THEN CREATE ROLE authenticated NOLOGIN; END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='anon') THEN CREATE ROLE anon NOLOGIN; END IF;
+END $$;
+CREATE SCHEMA IF NOT EXISTS auth;
+CREATE OR REPLACE FUNCTION auth.jwt() RETURNS jsonb
+LANGUAGE sql STABLE
+AS $$ SELECT nullif(current_setting('request.jwt.claims', true), '')::jsonb $$;
+GRANT USAGE ON SCHEMA auth TO authenticated;
+GRANT EXECUTE ON FUNCTION auth.jwt() TO authenticated;
+
+BEGIN;
+INSERT INTO nexus_control.user_identity (id,provider,subject,status) VALUES
+ ('10000000-0000-4000-8000-000000000001','test','synthetic-a','active'),
+ ('10000000-0000-4000-8000-000000000002','test','synthetic-b','active');
+INSERT INTO nexus_control.tenant (id,slug,display_name,status) VALUES
+ ('20000000-0000-4000-8000-000000000001','tenant-a','Tenant A synthetic','active'),
+ ('20000000-0000-4000-8000-000000000002','tenant-b','Tenant B synthetic','active');
+INSERT INTO nexus_control.tenant_membership (tenant_id,user_id,role_code,status) VALUES
+ ('20000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000001','owner','active'),
+ ('20000000-0000-4000-8000-000000000002','10000000-0000-4000-8000-000000000002','owner','active');
+INSERT INTO nexus_control.product (id,code,name) VALUES ('30000000-0000-4000-8000-000000000001','synthetic','Synthetic product');
+INSERT INTO nexus_control.tenant_product (id,tenant_id,product_id,status) VALUES
+ ('40000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000001','30000000-0000-4000-8000-000000000001','active'),
+ ('40000000-0000-4000-8000-000000000002','20000000-0000-4000-8000-000000000002','30000000-0000-4000-8000-000000000001','active');
+INSERT INTO nexus_control.plan (id,product_id,code,version,status) VALUES
+ ('50000000-0000-4000-8000-000000000001','30000000-0000-4000-8000-000000000001','bronze',1,'published');
+INSERT INTO nexus_control.subscription (id,tenant_id,product_id,tenant_product_id,plan_id,status,starts_at) VALUES
+ ('60000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000001','30000000-0000-4000-8000-000000000001','40000000-0000-4000-8000-000000000001','50000000-0000-4000-8000-000000000001','active',now()),
+ ('60000000-0000-4000-8000-000000000002','20000000-0000-4000-8000-000000000002','30000000-0000-4000-8000-000000000001','40000000-0000-4000-8000-000000000002','50000000-0000-4000-8000-000000000001','active',now());
+INSERT INTO nexus_control.usage_event (tenant_id,product_id,metric_code,source,idempotency_key,quantity,occurred_at) VALUES
+ ('20000000-0000-4000-8000-000000000001','30000000-0000-4000-8000-000000000001','synthetic','test','a-1',1,now()),
+ ('20000000-0000-4000-8000-000000000002','30000000-0000-4000-8000-000000000001','synthetic','test','b-1',1,now());
+INSERT INTO nexus_control.audit_event (tenant_id,action_code,target_type,target_id) VALUES
+ ('20000000-0000-4000-8000-000000000001','test','tenant','a'),
+ ('20000000-0000-4000-8000-000000000002','test','tenant','b');
+
+SET LOCAL ROLE authenticated;
+SELECT set_config('request.jwt.claims','{"sub":"synthetic-a","provider":"test"}',true);
+DO $$
+DECLARE n integer;
+BEGIN
+  SELECT count(*) INTO n FROM nexus_control.tenant;
+  IF n<>1 THEN RAISE EXCEPTION 'Tenant A expected 1 visible tenant, got %',n; END IF;
+  SELECT count(*) INTO n FROM nexus_control.subscription;
+  IF n<>1 THEN RAISE EXCEPTION 'Tenant A expected 1 visible subscription, got %',n; END IF;
+  SELECT count(*) INTO n FROM nexus_control.usage_event;
+  IF n<>1 THEN RAISE EXCEPTION 'Tenant A expected 1 visible usage event, got %',n; END IF;
+  SELECT count(*) INTO n FROM nexus_control.audit_event;
+  IF n<>1 THEN RAISE EXCEPTION 'Tenant A expected 1 visible audit event, got %',n; END IF;
+  BEGIN
+    INSERT INTO nexus_control.usage_event (tenant_id,product_id,metric_code,source,idempotency_key,quantity,occurred_at)
+    VALUES ('20000000-0000-4000-8000-000000000001','30000000-0000-4000-8000-000000000001','synthetic','browser','denied',1,now());
+    RAISE EXCEPTION 'Browser role unexpectedly inserted usage';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
+END $$;
+
+SELECT set_config('request.jwt.claims','{"sub":"synthetic-b","provider":"test"}',true);
+DO $$
+DECLARE n integer;
+BEGIN
+  SELECT count(*) INTO n FROM nexus_control.tenant;
+  IF n<>1 THEN RAISE EXCEPTION 'Tenant B expected 1 visible tenant, got %',n; END IF;
+  SELECT count(*) INTO n FROM nexus_control.subscription;
+  IF n<>1 THEN RAISE EXCEPTION 'Tenant B expected 1 visible subscription, got %',n; END IF;
+  SELECT count(*) INTO n FROM nexus_control.audit_event;
+  IF n<>1 THEN RAISE EXCEPTION 'Tenant B expected 1 visible audit event, got %',n; END IF;
+END $$;
+RESET ROLE;
+ROLLBACK;
