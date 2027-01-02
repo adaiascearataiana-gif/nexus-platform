@@ -236,4 +236,88 @@ BEGIN
   IF n<>0 THEN RAISE EXCEPTION 'Suspended identity must expose zero plans, got %',n; END IF;
 END $test$;
 RESET ROLE;
+
+-- Lifecycle probes document the exact current candidate-policy semantics.
+-- They deliberately do not invent deny rules: tenant and tenant_product policies
+-- do not currently filter their own status; product/plan policies filter only
+-- tenant_product.status='active', not product.status or plan.status.
+UPDATE nexus_control.tenant SET status='suspended'
+WHERE id='20000000-0000-4000-8000-000000000001';
+SET LOCAL ROLE authenticated;
+SELECT set_config('request.jwt.claims','{"sub":"synthetic-a","provider":"test"}',true);
+DO $test$
+DECLARE n integer;
+BEGIN
+  SELECT count(*) INTO n FROM nexus_control.tenant;
+  IF n<>1 THEN RAISE EXCEPTION 'Current tenant policy should still expose suspended tenant under active membership, got %',n; END IF;
+  SELECT count(*) INTO n FROM nexus_control.tenant_product;
+  IF n<>1 THEN RAISE EXCEPTION 'Current tenant_product policy should still expose active link for suspended tenant, got %',n; END IF;
+  SELECT count(*) INTO n FROM nexus_control.product;
+  IF n<>1 THEN RAISE EXCEPTION 'Current product policy should expose product while tenant_product is active, got %',n; END IF;
+  SELECT count(*) INTO n FROM nexus_control.plan;
+  IF n<>1 THEN RAISE EXCEPTION 'Current plan policy should expose plan while tenant_product is active, got %',n; END IF;
+END $test$;
+RESET ROLE;
+
+UPDATE nexus_control.tenant SET status='closed'
+WHERE id='20000000-0000-4000-8000-000000000001';
+SET LOCAL ROLE authenticated;
+SELECT set_config('request.jwt.claims','{"sub":"synthetic-a","provider":"test"}',true);
+DO $test$
+DECLARE n integer;
+BEGIN
+  SELECT count(*) INTO n FROM nexus_control.tenant;
+  IF n<>1 THEN RAISE EXCEPTION 'Current tenant policy should still expose closed tenant under active membership, got %',n; END IF;
+END $test$;
+RESET ROLE;
+
+UPDATE nexus_control.tenant SET status='active'
+WHERE id='20000000-0000-4000-8000-000000000001';
+UPDATE nexus_control.product SET status='retired'
+WHERE id='30000000-0000-4000-8000-000000000001';
+SET LOCAL ROLE authenticated;
+SELECT set_config('request.jwt.claims','{"sub":"synthetic-a","provider":"test"}',true);
+DO $test$
+DECLARE n integer;
+BEGIN
+  SELECT count(*) INTO n FROM nexus_control.product;
+  IF n<>1 THEN RAISE EXCEPTION 'Current product policy should expose retired product while an active tenant_product exists, got %',n; END IF;
+  SELECT count(*) INTO n FROM nexus_control.plan;
+  IF n<>1 THEN RAISE EXCEPTION 'Current plan policy should expose plan for retired product while tenant_product is active, got %',n; END IF;
+END $test$;
+RESET ROLE;
+
+UPDATE nexus_control.product SET status='active'
+WHERE id='30000000-0000-4000-8000-000000000001';
+UPDATE nexus_control.tenant_product SET status='suspended'
+WHERE id='40000000-0000-4000-8000-000000000001';
+SET LOCAL ROLE authenticated;
+SELECT set_config('request.jwt.claims','{"sub":"synthetic-a","provider":"test"}',true);
+DO $test$
+DECLARE n integer;
+BEGIN
+  SELECT count(*) INTO n FROM nexus_control.tenant_product;
+  IF n<>1 THEN RAISE EXCEPTION 'Current tenant_product policy should expose suspended link under active membership, got %',n; END IF;
+  SELECT count(*) INTO n FROM nexus_control.product;
+  IF n<>0 THEN RAISE EXCEPTION 'Current product policy should hide product when tenant_product is suspended, got %',n; END IF;
+  SELECT count(*) INTO n FROM nexus_control.plan;
+  IF n<>0 THEN RAISE EXCEPTION 'Current plan policy should hide plans when tenant_product is suspended, got %',n; END IF;
+END $test$;
+RESET ROLE;
+
+UPDATE nexus_control.tenant_product SET status='terminated'
+WHERE id='40000000-0000-4000-8000-000000000001';
+SET LOCAL ROLE authenticated;
+SELECT set_config('request.jwt.claims','{"sub":"synthetic-a","provider":"test"}',true);
+DO $test$
+DECLARE n integer;
+BEGIN
+  SELECT count(*) INTO n FROM nexus_control.tenant_product;
+  IF n<>1 THEN RAISE EXCEPTION 'Current tenant_product policy should expose terminated link under active membership, got %',n; END IF;
+  SELECT count(*) INTO n FROM nexus_control.product;
+  IF n<>0 THEN RAISE EXCEPTION 'Current product policy should hide product when tenant_product is terminated, got %',n; END IF;
+  SELECT count(*) INTO n FROM nexus_control.plan;
+  IF n<>0 THEN RAISE EXCEPTION 'Current plan policy should hide plans when tenant_product is terminated, got %',n; END IF;
+END $test$;
+RESET ROLE;
 ROLLBACK;
