@@ -90,7 +90,7 @@ WHERE tenant_id='20000000-0000-4000-8000-000000000001'
   AND user_id='10000000-0000-4000-8000-000000000001';
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claims','{"sub":"synthetic-a","provider":"test"}',true);
-DO $
+DO $test$
 DECLARE n integer;
 BEGIN
   SELECT count(*) INTO n FROM nexus_control.tenant;
