@@ -1,10 +1,10 @@
 -- Disposable RLS integration test. All subjects/data are synthetic; rollback at end.
 \set ON_ERROR_STOP on
-DO $$
+DO $test$
 BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='authenticated') THEN CREATE ROLE authenticated NOLOGIN; END IF;
   IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='anon') THEN CREATE ROLE anon NOLOGIN; END IF;
-END $$;
+END $test$;
 CREATE SCHEMA IF NOT EXISTS auth;
 CREATE OR REPLACE FUNCTION auth.jwt() RETURNS jsonb
 LANGUAGE sql STABLE
@@ -46,7 +46,7 @@ INSERT INTO nexus_control.audit_event (tenant_id,action_code,target_type,target_
 
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claims','{"sub":"synthetic-a","provider":"test"}',true);
-DO $$
+DO $test$
 DECLARE n integer;
 BEGIN
   SELECT count(*) INTO n FROM nexus_control.tenant;
@@ -67,10 +67,10 @@ BEGIN
     RAISE EXCEPTION 'Browser role unexpectedly inserted usage';
   EXCEPTION WHEN insufficient_privilege THEN NULL;
   END;
-END $$;
+END $test$;
 
 SELECT set_config('request.jwt.claims','{"sub":"synthetic-b","provider":"test"}',true);
-DO $$
+DO $test$
 DECLARE n integer;
 BEGIN
   SELECT count(*) INTO n FROM nexus_control.tenant;
@@ -83,7 +83,7 @@ BEGIN
   IF n<>1 THEN RAISE EXCEPTION 'Tenant B expected 1 visible contract, got %',n; END IF;
   SELECT count(*) INTO n FROM nexus_control.audit_event;
   IF n<>1 THEN RAISE EXCEPTION 'Tenant B expected 1 visible audit event, got %',n; END IF;
-END $;
+END $test$;
 RESET ROLE;
 UPDATE nexus_control.tenant_membership SET status='revoked'
 WHERE tenant_id='20000000-0000-4000-8000-000000000001'
@@ -97,6 +97,6 @@ BEGIN
   IF n<>0 THEN RAISE EXCEPTION 'Revoked membership must expose zero tenants, got %',n; END IF;
   SELECT count(*) INTO n FROM nexus_control.usage_event;
   IF n<>0 THEN RAISE EXCEPTION 'Revoked membership must expose zero usage events, got %',n; END IF;
-END $;
+END $test$;
 RESET ROLE;
 ROLLBACK;
