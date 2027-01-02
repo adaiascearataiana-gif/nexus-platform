@@ -348,3 +348,109 @@ BEGIN
 END $test$;
 RESET ROLE;
 ROLLBACK;
+
+
+-- Negative integrity tests: these assert only declared schema constraints.
+-- They do not introduce new business or authorization semantics.
+INSERT INTO nexus_control.product (id,code,name,status) VALUES
+ ('30000000-0000-4000-8000-000000000002','synthetic-other','Synthetic other product','active');
+INSERT INTO nexus_control.tenant_product (id,tenant_id,product_id,status) VALUES
+ ('40000000-0000-4000-8000-000000000003','20000000-0000-4000-8000-000000000002','30000000-0000-4000-8000-000000000002','active');
+INSERT INTO nexus_control.plan (id,product_id,code,version,status) VALUES
+ ('50000000-0000-4000-8000-000000000002','30000000-0000-4000-8000-000000000002','silver',1,'published');
+
+DO $test$
+BEGIN
+  BEGIN
+    INSERT INTO nexus_control.subscription
+      (id,tenant_id,product_id,tenant_product_id,plan_id,status,starts_at)
+    VALUES
+      ('60000000-0000-4000-8000-000000000003','20000000-0000-4000-8000-000000000001',
+       '30000000-0000-4000-8000-000000000001','40000000-0000-4000-8000-000000000002',
+       '50000000-0000-4000-8000-000000000001','active',now());
+    RAISE EXCEPTION 'Cross-tenant tenant_product reference unexpectedly accepted';
+  EXCEPTION WHEN foreign_key_violation THEN NULL;
+  END;
+
+  BEGIN
+    INSERT INTO nexus_control.subscription
+      (id,tenant_id,product_id,tenant_product_id,plan_id,status,starts_at)
+    VALUES
+      ('60000000-0000-4000-8000-000000000004','20000000-0000-4000-8000-000000000001',
+       '30000000-0000-4000-8000-000000000001','40000000-0000-4000-8000-000000000001',
+       '50000000-0000-4000-8000-000000000002','active',now());
+    RAISE EXCEPTION 'Cross-product plan reference unexpectedly accepted';
+  EXCEPTION WHEN foreign_key_violation THEN NULL;
+  END;
+
+  BEGIN
+    INSERT INTO nexus_control.license
+      (tenant_id,product_id,tenant_product_id,subscription_id,status,valid_from)
+    VALUES
+      ('20000000-0000-4000-8000-000000000001','30000000-0000-4000-8000-000000000001',
+       '40000000-0000-4000-8000-000000000001','60000000-0000-4000-8000-000000000002',
+       'active',now());
+    RAISE EXCEPTION 'License linked to another tenant product unexpectedly accepted';
+  EXCEPTION WHEN foreign_key_violation THEN NULL;
+  END;
+
+  BEGIN
+    INSERT INTO nexus_control.contract
+      (tenant_id,product_id,subscription_id,plan_id,accepted_plan_snapshot,version,status)
+    VALUES
+      ('20000000-0000-4000-8000-000000000001','30000000-0000-4000-8000-000000000001',
+       '60000000-0000-4000-8000-000000000002','50000000-0000-4000-8000-000000000001',
+       '{"plan":"bronze"}',2,'active');
+    RAISE EXCEPTION 'Contract linked to another tenant subscription unexpectedly accepted';
+  EXCEPTION WHEN foreign_key_violation THEN NULL;
+  END;
+
+  BEGIN
+    INSERT INTO nexus_control.usage_event
+      (tenant_id,product_id,metric_code,source,idempotency_key,quantity,occurred_at)
+    VALUES
+      ('20000000-0000-4000-8000-000000000001','30000000-0000-4000-8000-000000000002',
+       'synthetic','test','cross-product',1,now());
+    RAISE EXCEPTION 'Usage event for an unassociated tenant/product unexpectedly accepted';
+  EXCEPTION WHEN foreign_key_violation THEN NULL;
+  END;
+
+  BEGIN
+    INSERT INTO nexus_control.usage_event
+      (tenant_id,product_id,metric_code,source,idempotency_key,quantity,occurred_at)
+    VALUES
+      ('20000000-0000-4000-8000-000000000001','30000000-0000-4000-8000-000000000001',
+       'synthetic','test','a-1',1,now());
+    RAISE EXCEPTION 'Duplicate usage idempotency key unexpectedly accepted';
+  EXCEPTION WHEN unique_violation THEN NULL;
+  END;
+
+  BEGIN
+    INSERT INTO nexus_control.usage_event
+      (tenant_id,product_id,metric_code,source,idempotency_key,quantity,occurred_at)
+    VALUES
+      ('20000000-0000-4000-8000-000000000001','30000000-0000-4000-8000-000000000001',
+       'synthetic','test','negative-quantity',-1,now());
+    RAISE EXCEPTION 'Negative usage quantity unexpectedly accepted';
+  EXCEPTION WHEN check_violation THEN NULL;
+  END;
+
+  BEGIN
+    INSERT INTO nexus_control.subscription
+      (id,tenant_id,product_id,tenant_product_id,plan_id,status,starts_at,ends_at)
+    VALUES
+      ('60000000-0000-4000-8000-000000000005','20000000-0000-4000-8000-000000000001',
+       '30000000-0000-4000-8000-000000000001','40000000-0000-4000-8000-000000000001',
+       '50000000-0000-4000-8000-000000000001','active',now(),now()-interval '1 second');
+    RAISE EXCEPTION 'Subscription ending before start unexpectedly accepted';
+  EXCEPTION WHEN check_violation THEN NULL;
+  END;
+
+  BEGIN
+    INSERT INTO nexus_control.plan (product_id,code,version,status)
+    VALUES ('30000000-0000-4000-8000-000000000002','invalid-version',0,'draft');
+    RAISE EXCEPTION 'Non-positive plan version unexpectedly accepted';
+  EXCEPTION WHEN check_violation THEN NULL;
+  END;
+END $test$;
+\nROLLBACK;\n
