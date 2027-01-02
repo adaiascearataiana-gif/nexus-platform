@@ -131,7 +131,40 @@ BEGIN
   IF n<>0 THEN RAISE EXCEPTION 'Revoked membership must expose zero audit events, got %',n; END IF;
 END $test$;
 RESET ROLE;
--- Reactivate the membership so identity revocation/suspension is tested independently.
+-- Reactivate the membership, then test suspended membership independently.
+UPDATE nexus_control.tenant_membership SET status='active'
+WHERE tenant_id='20000000-0000-4000-8000-000000000001'
+  AND user_id='10000000-0000-4000-8000-000000000001';
+UPDATE nexus_control.tenant_membership SET status='suspended'
+WHERE tenant_id='20000000-0000-4000-8000-000000000001'
+  AND user_id='10000000-0000-4000-8000-000000000001';
+SET LOCAL ROLE authenticated;
+SELECT set_config('request.jwt.claims','{"sub":"synthetic-a","provider":"test"}',true);
+DO $test$
+DECLARE n integer;
+BEGIN
+  SELECT count(*) INTO n FROM nexus_control.tenant_membership;
+  IF n<>0 THEN RAISE EXCEPTION 'Suspended membership must expose zero memberships, got %',n; END IF;
+  SELECT count(*) INTO n FROM nexus_control.tenant;
+  IF n<>0 THEN RAISE EXCEPTION 'Suspended membership must expose zero tenants, got %',n; END IF;
+  SELECT count(*) INTO n FROM nexus_control.tenant_product;
+  IF n<>0 THEN RAISE EXCEPTION 'Suspended membership must expose zero tenant products, got %',n; END IF;
+  SELECT count(*) INTO n FROM nexus_control.product;
+  IF n<>0 THEN RAISE EXCEPTION 'Suspended membership must expose zero products, got %',n; END IF;
+  SELECT count(*) INTO n FROM nexus_control.plan;
+  IF n<>0 THEN RAISE EXCEPTION 'Suspended membership must expose zero plans, got %',n; END IF;
+  SELECT count(*) INTO n FROM nexus_control.subscription;
+  IF n<>0 THEN RAISE EXCEPTION 'Suspended membership must expose zero subscriptions, got %',n; END IF;
+  SELECT count(*) INTO n FROM nexus_control.license;
+  IF n<>0 THEN RAISE EXCEPTION 'Suspended membership must expose zero licenses, got %',n; END IF;
+  SELECT count(*) INTO n FROM nexus_control.contract;
+  IF n<>0 THEN RAISE EXCEPTION 'Suspended membership must expose zero contracts, got %',n; END IF;
+  SELECT count(*) INTO n FROM nexus_control.usage_event;
+  IF n<>0 THEN RAISE EXCEPTION 'Suspended membership must expose zero usage events, got %',n; END IF;
+  SELECT count(*) INTO n FROM nexus_control.audit_event;
+  IF n<>0 THEN RAISE EXCEPTION 'Suspended membership must expose zero audit events, got %',n; END IF;
+END $test$;
+RESET ROLE;
 UPDATE nexus_control.tenant_membership SET status='active'
 WHERE tenant_id='20000000-0000-4000-8000-000000000001'
   AND user_id='10000000-0000-4000-8000-000000000001';
@@ -155,8 +188,18 @@ BEGIN
   IF n<>0 THEN RAISE EXCEPTION 'Revoked identity must expose zero tenant products, got %',n; END IF;
   SELECT count(*) INTO n FROM nexus_control.subscription;
   IF n<>0 THEN RAISE EXCEPTION 'Revoked identity must expose zero subscriptions, got %',n; END IF;
+  SELECT count(*) INTO n FROM nexus_control.license;
+  IF n<>0 THEN RAISE EXCEPTION 'Revoked identity must expose zero licenses, got %',n; END IF;
+  SELECT count(*) INTO n FROM nexus_control.contract;
+  IF n<>0 THEN RAISE EXCEPTION 'Revoked identity must expose zero contracts, got %',n; END IF;
   SELECT count(*) INTO n FROM nexus_control.usage_event;
   IF n<>0 THEN RAISE EXCEPTION 'Revoked identity must expose zero usage events, got %',n; END IF;
+  SELECT count(*) INTO n FROM nexus_control.audit_event;
+  IF n<>0 THEN RAISE EXCEPTION 'Revoked identity must expose zero audit events, got %',n; END IF;
+  SELECT count(*) INTO n FROM nexus_control.product;
+  IF n<>0 THEN RAISE EXCEPTION 'Revoked identity must expose zero products, got %',n; END IF;
+  SELECT count(*) INTO n FROM nexus_control.plan;
+  IF n<>0 THEN RAISE EXCEPTION 'Revoked identity must expose zero plans, got %',n; END IF;
 END $test$;
 RESET ROLE;
 UPDATE nexus_control.user_identity SET status='suspended'
@@ -187,6 +230,10 @@ BEGIN
   IF n<>0 THEN RAISE EXCEPTION 'Suspended identity must expose zero usage events, got %',n; END IF;
   SELECT count(*) INTO n FROM nexus_control.audit_event;
   IF n<>0 THEN RAISE EXCEPTION 'Suspended identity must expose zero audit events, got %',n; END IF;
+  SELECT count(*) INTO n FROM nexus_control.product;
+  IF n<>0 THEN RAISE EXCEPTION 'Suspended identity must expose zero products, got %',n; END IF;
+  SELECT count(*) INTO n FROM nexus_control.plan;
+  IF n<>0 THEN RAISE EXCEPTION 'Suspended identity must expose zero plans, got %',n; END IF;
 END $test$;
 RESET ROLE;
 ROLLBACK;
