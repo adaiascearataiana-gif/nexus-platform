@@ -22,7 +22,7 @@ CREATE POLICY nexus_identity_self_read ON nexus_control.user_identity
 
 CREATE POLICY nexus_membership_self_read ON nexus_control.tenant_membership
   FOR SELECT TO authenticated
-  USING (EXISTS (
+  USING (status = 'active' AND EXISTS (
     SELECT 1 FROM nexus_control.user_identity i
     WHERE i.id = user_id
       AND i.provider = coalesce(auth.jwt()->'app_metadata'->>'provider', auth.jwt()->>'provider')
