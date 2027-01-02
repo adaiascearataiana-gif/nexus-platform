@@ -135,14 +135,14 @@ BEGIN
   -- Usage and audit ledgers reject UPDATE, DELETE and TRUNCATE.
   BEGIN
     UPDATE nexus_control.usage_event SET quantity = 2
-      WHERE id = (SELECT min(id) FROM nexus_control.usage_event);
+      WHERE id = (SELECT id FROM nexus_control.usage_event ORDER BY id LIMIT 1);
     RAISE EXCEPTION 'expected usage event update to be blocked';
   EXCEPTION WHEN SQLSTATE '55000' THEN NULL;
   END;
 
   BEGIN
     DELETE FROM nexus_control.usage_event
-      WHERE id = (SELECT min(id) FROM nexus_control.usage_event);
+      WHERE id = (SELECT id FROM nexus_control.usage_event ORDER BY id LIMIT 1);
     RAISE EXCEPTION 'expected usage event delete to be blocked';
   EXCEPTION WHEN SQLSTATE '55000' THEN NULL;
   END;
@@ -155,14 +155,14 @@ BEGIN
 
   BEGIN
     UPDATE nexus_control.audit_event SET details = '{"changed":true}'::jsonb
-      WHERE id = (SELECT min(id) FROM nexus_control.audit_event);
+      WHERE id = (SELECT id FROM nexus_control.audit_event ORDER BY id LIMIT 1);
     RAISE EXCEPTION 'expected audit event update to be blocked';
   EXCEPTION WHEN SQLSTATE '55000' THEN NULL;
   END;
 
   BEGIN
     DELETE FROM nexus_control.audit_event
-      WHERE id = (SELECT min(id) FROM nexus_control.audit_event);
+      WHERE id = (SELECT id FROM nexus_control.audit_event ORDER BY id LIMIT 1);
     RAISE EXCEPTION 'expected audit event delete to be blocked';
   EXCEPTION WHEN SQLSTATE '55000' THEN NULL;
   END;
