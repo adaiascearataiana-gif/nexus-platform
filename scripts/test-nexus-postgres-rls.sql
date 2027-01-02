@@ -131,6 +131,10 @@ BEGIN
   IF n<>0 THEN RAISE EXCEPTION 'Revoked membership must expose zero audit events, got %',n; END IF;
 END $test$;
 RESET ROLE;
+-- Reactivate the membership so identity revocation/suspension is tested independently.
+UPDATE nexus_control.tenant_membership SET status='active'
+WHERE tenant_id='20000000-0000-4000-8000-000000000001'
+  AND user_id='10000000-0000-4000-8000-000000000001';
 UPDATE nexus_control.user_identity SET status='revoked'
 WHERE id='10000000-0000-4000-8000-000000000001';
 SET LOCAL ROLE authenticated;
