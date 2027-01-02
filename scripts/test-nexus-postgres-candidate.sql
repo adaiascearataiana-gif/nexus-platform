@@ -115,7 +115,7 @@ BEGIN
   END;
 END $$;
 
-DO $
+DO $immutability$
 BEGIN
   -- Published plan versions cannot be edited or deleted.
   BEGIN
@@ -172,6 +172,6 @@ BEGIN
     RAISE EXCEPTION 'expected audit event truncate to be blocked';
   EXCEPTION WHEN SQLSTATE '55000' THEN NULL;
   END;
-END $;
+END $immutability$;
 
 ROLLBACK;
