@@ -113,6 +113,8 @@ SELECT set_config('request.jwt.claims','{"sub":"synthetic-a","provider":"test"}'
 DO $test$
 DECLARE n integer;
 BEGIN
+  SELECT count(*) INTO n FROM nexus_control.tenant_membership;
+  IF n<>0 THEN RAISE EXCEPTION 'Revoked membership must expose zero memberships, got %',n; END IF;
   SELECT count(*) INTO n FROM nexus_control.tenant;
   IF n<>0 THEN RAISE EXCEPTION 'Revoked membership must expose zero tenants, got %',n; END IF;
   SELECT count(*) INTO n FROM nexus_control.tenant_product;
