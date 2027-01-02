@@ -39,11 +39,15 @@ export function sumUsage({ events, organizationId, productId, metric, from, to }
     return { valid: false, total: 0 };
   }
   let total = 0;
+  const seenIdempotencyKeys = new Set();
   for (const event of events) {
     if (!validateUsageEvent(event).valid) continue;
     const time = Date.parse(event.occurredAt);
     if (event.organizationId === organizationId && event.productId === productId &&
         event.metric === metric && time >= Date.parse(from) && time < Date.parse(to)) {
+      const dedupeKey = `${event.source}:${event.idempotencyKey}`;
+      if (seenIdempotencyKeys.has(dedupeKey)) continue;
+      seenIdempotencyKeys.add(dedupeKey);
       total += event.quantity;
       if (!Number.isFinite(total)) return { valid: false, total: 0 };
     }

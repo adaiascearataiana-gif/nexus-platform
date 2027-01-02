@@ -115,6 +115,49 @@ Credenciais de integração são por ambiente e por produto. Nenhum segredo de c
 - Regras comerciais finais de trial, renovação, suspensão, cancelamento e prorrata.
 - Contrato de API de entitlement entre HUB e aplicações.
 
+
+### 8.1 Alinhamento de nomenclatura: tenant × organization
+
+- O modelo lógico do NEXUS adota **tenant** como conceito canônico do control plane e usa tenant_id nas relações propostas.
+- Os contratos executáveis atuais ainda usam organizationId/organization_id nos módulos puros de autorização e licenciamento.
+- Até a escolha e aprovação do esquema físico, essa diferença é explícita: organizationId é o nome de compatibilidade do código atual; não deve ser misturado silenciosamente com tenant_id em consultas, eventos ou chaves.
+- A futura camada de repositório/adaptação deverá converter o identificador canônico de tenant para o formato interno legado, sempre a partir do contexto validado no servidor. O cliente não poderá escolher ou sobrescrever essa associação.
+- Antes da primeira migration, a suíte deverá provar a mesma regra de isolamento nos dois vocabulários e rejeitar relações tenant/organization divergentes. Nenhuma renomeação ampla ou alteração de dados faz parte desta etapa.
+
+
+### 8.2 Restrições físicas candidatas para homologação descartável
+
+A proposta abaixo é um contrato de integridade para orientar uma futura migration PostgreSQL; não é SQL executável nem decisão de produção.
+
+- Identidade: UNIQUE(provider, subject); email normalizado é atributo de busca/contato, não chave primária de identidade.
+- Tenant: UNIQUE(slug); estados inválidos e transições devem ser recusados pela camada de domínio.
+- Membership: UNIQUE(tenant_id, user_id); índices de leitura por (user_id, status) e (tenant_id, status).
+- Produto habilitado: UNIQUE(tenant_id, product_id); referências compostas devem impedir que assinatura, licença e contrato apontem para produtos de outro tenant.
+- Plano: UNIQUE(product_id, code, version); publicação deve tornar a versão imutável, e nova oferta deve gerar nova versão.
+- Assinatura: chave estrangeira para tenant_product e plano; a relação deve comprovar que ambos pertencem ao mesmo product_id.
+- Licença: chave estrangeira composta para assinatura e tenant_product; impedir que subscription_id de um tenant/produto seja reutilizado em outro.
+- Contrato: preservar snapshot/versão comercial aceita; alterações posteriores do catálogo não reescrevem o contrato histórico.
+- Uso: UNIQUE(tenant_id, product_id, metric_code, source, idempotency_key); índice por (tenant_id, product_id, metric_code, occurred_at). Eventos não devem ser atualizados para corrigir duplicatas: correções são novos eventos compensatórios auditáveis.
+- Auditoria: índice por (tenant_id, occurred_at) e (actor_user_id, occurred_at); trilha append-only, com retenção definida antes de produção.
+
+**Critérios obrigatórios para PostgreSQL descartável:** tentar inserir referências cruzadas entre dois tenants; duplicar membership, tenant_product e chave de idempotência; alterar plano publicado; apagar evento de uso/auditoria; revogar membership e repetir a mesma operação. Cada tentativa proibida deve falhar na camada correta e ser coberta por teste automatizado. Só depois dessa homologação, e de decisões formais sobre provedor de identidade, sessão e RLS, será possível propor migration física.
+
+O modelo permanece sem tabelas, migration, conexão ou escrita de banco nesta etapa.
+
+
+### 8.3 Adaptador sintético de persistência para contratos de repositório
+
+Foi adicionado em `tests/support/in-memory-control-plane-repository.mjs` um adaptador em memória, exclusivo da suíte de testes. Ele simula as operações de persistência do control plane sem conectar a PostgreSQL/Supabase.
+
+A suíte `tests/persistence-repository-contract.test.mjs` cobre:
+- unicidade de membership por tenant/usuário, habilitação tenant/produto e versão de plano;
+- rejeição de assinatura que combine tenant/produto com plano de outro produto;
+- rejeição de licença e contrato que referenciem assinatura de outro tenant;
+- idempotência de uso no escopo tenant/produto/métrica/origem;
+- registro de auditoria vinculado a tenant existente.
+
+Esse adaptador valida contratos da camada de repositório com dados sintéticos; **não prova constraints de PostgreSQL nem substitui homologação em banco descartável**. Não foi adicionada migration executável e nenhum banco foi aberto ou alterado.
+
 ## 9. Escopo desta proposta
 
 Somente documentação. Nenhuma tabela, migration, policy, endpoint, sessão, cobrança, segredo, conexão ou alteração de ambiente foi criada. Próxima etapa segura: transformar invariantes aprovadas em esquema e testes isolados, usando banco descartável e dados sintéticos.
