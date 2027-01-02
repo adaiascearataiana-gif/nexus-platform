@@ -36,7 +36,31 @@ jobs:
         env:
           PGPASSWORD: nexus_test
         run: psql -h 127.0.0.1 -U nexus_test -d nexus_candidate_test -v ON_ERROR_STOP=1 -f infra/postgres/nexus-control-plane-schema.candidate.sql
+      - name: Prepare synthetic JWT shim and browser roles
+        env:
+          PGPASSWORD: nexus_test
+        run: |
+          psql -h 127.0.0.1 -U nexus_test -d nexus_candidate_test -v ON_ERROR_STOP=1 <<'SQL'
+          DO $
+          BEGIN
+            IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='authenticated') THEN CREATE ROLE authenticated NOLOGIN; END IF;
+            IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='anon') THEN CREATE ROLE anon NOLOGIN; END IF;
+          END $;
+          CREATE SCHEMA auth;
+          CREATE FUNCTION auth.jwt() RETURNS jsonb LANGUAGE sql STABLE
+          AS $ SELECT nullif(current_setting('request.jwt.claims', true), '')::jsonb $;
+          GRANT USAGE ON SCHEMA auth TO authenticated;
+          GRANT EXECUTE ON FUNCTION auth.jwt() TO authenticated;
+          SQL
+      - name: Apply provisional RLS candidate
+        env:
+          PGPASSWORD: nexus_test
+        run: psql -h 127.0.0.1 -U nexus_test -d nexus_candidate_test -v ON_ERROR_STOP=1 -f infra/postgres/nexus-control-plane-rls.candidate.sql
       - name: Run synthetic constraints and tenant isolation checks
         env:
           PGPASSWORD: nexus_test
         run: psql -h 127.0.0.1 -U nexus_test -d nexus_candidate_test -v ON_ERROR_STOP=1 -f scripts/test-nexus-postgres-candidate.sql
+      - name: Run two-tenant RLS and browser-write denial tests
+        env:
+          PGPASSWORD: nexus_test
+        run: psql -h 127.0.0.1 -U nexus_test -d nexus_candidate_test -v ON_ERROR_STOP=1 -f scripts/test-nexus-postgres-rls.sql
