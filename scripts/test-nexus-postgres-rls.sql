@@ -101,6 +101,8 @@ BEGIN
   IF n<>1 THEN RAISE EXCEPTION 'Tenant B expected 1 visible license, got %',n; END IF;
   SELECT count(*) INTO n FROM nexus_control.contract;
   IF n<>1 THEN RAISE EXCEPTION 'Tenant B expected 1 visible contract, got %',n; END IF;
+  SELECT count(*) INTO n FROM nexus_control.usage_event;
+  IF n<>1 THEN RAISE EXCEPTION 'Tenant B expected 1 visible usage event, got %',n; END IF;
   SELECT count(*) INTO n FROM nexus_control.audit_event;
   IF n<>1 THEN RAISE EXCEPTION 'Tenant B expected 1 visible audit event, got %',n; END IF;
 END $test$;
