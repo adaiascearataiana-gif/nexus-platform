@@ -56,7 +56,7 @@ CREATE POLICY nexus_product_scoped_read ON nexus_control.product
     SELECT 1 FROM nexus_control.tenant_product tp
     JOIN nexus_control.tenant_membership m ON m.tenant_id=tp.tenant_id
     JOIN nexus_control.user_identity i ON i.id=m.user_id
-    WHERE tp.product_id=id AND tp.status='active' AND m.status='active' AND i.status='active'
+    WHERE tp.product_id=nexus_control.product.id AND tp.status='active' AND m.status='active' AND i.status='active'
       AND i.provider=coalesce(auth.jwt()->'app_metadata'->>'provider', auth.jwt()->>'provider')
       AND i.subject=auth.jwt()->>'sub'
   ));
