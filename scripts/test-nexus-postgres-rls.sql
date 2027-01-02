@@ -31,6 +31,12 @@ INSERT INTO nexus_control.plan (id,product_id,code,version,status) VALUES
 INSERT INTO nexus_control.subscription (id,tenant_id,product_id,tenant_product_id,plan_id,status,starts_at) VALUES
  ('60000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000001','30000000-0000-4000-8000-000000000001','40000000-0000-4000-8000-000000000001','50000000-0000-4000-8000-000000000001','active',now()),
  ('60000000-0000-4000-8000-000000000002','20000000-0000-4000-8000-000000000002','30000000-0000-4000-8000-000000000001','40000000-0000-4000-8000-000000000002','50000000-0000-4000-8000-000000000001','active',now());
+INSERT INTO nexus_control.license (tenant_id,product_id,tenant_product_id,subscription_id,status,valid_from) VALUES
+ ('20000000-0000-4000-8000-000000000001','30000000-0000-4000-8000-000000000001','40000000-0000-4000-8000-000000000001','60000000-0000-4000-8000-000000000001','active',now()),
+ ('20000000-0000-4000-8000-000000000002','30000000-0000-4000-8000-000000000001','40000000-0000-4000-8000-000000000002','60000000-0000-4000-8000-000000000002','active',now());
+INSERT INTO nexus_control.contract (tenant_id,product_id,subscription_id,plan_id,accepted_plan_snapshot,version,status) VALUES
+ ('20000000-0000-4000-8000-000000000001','30000000-0000-4000-8000-000000000001','60000000-0000-4000-8000-000000000001','50000000-0000-4000-8000-000000000001','{"plan":"bronze"}',1,'active'),
+ ('20000000-0000-4000-8000-000000000002','30000000-0000-4000-8000-000000000001','60000000-0000-4000-8000-000000000002','50000000-0000-4000-8000-000000000001','{"plan":"bronze"}',1,'active');
 INSERT INTO nexus_control.usage_event (tenant_id,product_id,metric_code,source,idempotency_key,quantity,occurred_at) VALUES
  ('20000000-0000-4000-8000-000000000001','30000000-0000-4000-8000-000000000001','synthetic','test','a-1',1,now()),
  ('20000000-0000-4000-8000-000000000002','30000000-0000-4000-8000-000000000001','synthetic','test','b-1',1,now());
@@ -47,6 +53,10 @@ BEGIN
   IF n<>1 THEN RAISE EXCEPTION 'Tenant A expected 1 visible tenant, got %',n; END IF;
   SELECT count(*) INTO n FROM nexus_control.subscription;
   IF n<>1 THEN RAISE EXCEPTION 'Tenant A expected 1 visible subscription, got %',n; END IF;
+  SELECT count(*) INTO n FROM nexus_control.license;
+  IF n<>1 THEN RAISE EXCEPTION 'Tenant A expected 1 visible license, got %',n; END IF;
+  SELECT count(*) INTO n FROM nexus_control.contract;
+  IF n<>1 THEN RAISE EXCEPTION 'Tenant A expected 1 visible contract, got %',n; END IF;
   SELECT count(*) INTO n FROM nexus_control.usage_event;
   IF n<>1 THEN RAISE EXCEPTION 'Tenant A expected 1 visible usage event, got %',n; END IF;
   SELECT count(*) INTO n FROM nexus_control.audit_event;
@@ -67,8 +77,26 @@ BEGIN
   IF n<>1 THEN RAISE EXCEPTION 'Tenant B expected 1 visible tenant, got %',n; END IF;
   SELECT count(*) INTO n FROM nexus_control.subscription;
   IF n<>1 THEN RAISE EXCEPTION 'Tenant B expected 1 visible subscription, got %',n; END IF;
+  SELECT count(*) INTO n FROM nexus_control.license;
+  IF n<>1 THEN RAISE EXCEPTION 'Tenant B expected 1 visible license, got %',n; END IF;
+  SELECT count(*) INTO n FROM nexus_control.contract;
+  IF n<>1 THEN RAISE EXCEPTION 'Tenant B expected 1 visible contract, got %',n; END IF;
   SELECT count(*) INTO n FROM nexus_control.audit_event;
   IF n<>1 THEN RAISE EXCEPTION 'Tenant B expected 1 visible audit event, got %',n; END IF;
-END $$;
+END $;
+RESET ROLE;
+UPDATE nexus_control.tenant_membership SET status='revoked'
+WHERE tenant_id='20000000-0000-4000-8000-000000000001'
+  AND user_id='10000000-0000-4000-8000-000000000001';
+SET LOCAL ROLE authenticated;
+SELECT set_config('request.jwt.claims','{"sub":"synthetic-a","provider":"test"}',true);
+DO $
+DECLARE n integer;
+BEGIN
+  SELECT count(*) INTO n FROM nexus_control.tenant;
+  IF n<>0 THEN RAISE EXCEPTION 'Revoked membership must expose zero tenants, got %',n; END IF;
+  SELECT count(*) INTO n FROM nexus_control.usage_event;
+  IF n<>0 THEN RAISE EXCEPTION 'Revoked membership must expose zero usage events, got %',n; END IF;
+END $;
 RESET ROLE;
 ROLLBACK;
